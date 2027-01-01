@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>달란시아</title>
+<meta name="description" content="전란의 시대, 가장 부유한 상인이 되는 턴제 보드게임. 링크 하나로 2~4명이 함께 합니다.">
+<meta property="og:title" content="달란시아"><meta property="og:description" content="전란의 시대, 가장 부유한 상인이 되세요.">
+<meta property="og:image" content="https://nufomea.github.io/dalancia/thumb.png">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--sea:#1c6470;--deep:#124650;--ink:#17292d;--soft:#54686c;--line:#d5dfdf;--gold:#f4b73b;--c0:#2f6fd6;--c1:#d2403a;--cn:#8b9292;--p0:#7a3fb5;--p1:#e07a12;--p2:#12866a;--p3:#c22f7f}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2{font-family:"Do Hyeon","IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;background:#e6eeee;padding:0 12px;cursor:pointer}
+button.main{background:var(--gold);font-weight:600}button:disabled{opacity:.38;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,#map:focus-visible{outline:3px solid #0b84a5;outline-offset:2px}
+select,input{min-height:44px;border:1px solid #9fb1b2;border-radius:10px;background:#fff;padding:0 8px;font-size:16px;width:100%}
+#top{background:var(--deep);color:#fff;padding:8px 16px;display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
+#top h1{font-size:22px}#top .r{margin-left:auto;display:flex;gap:6px}#top button{background:#ffffff22;color:#fff;padding:0 10px;font-size:14px}#top h1{font-size:20px}#round{font-size:14px}[hidden]{display:none!important}
+#who{display:flex;gap:6px;flex-basis:100%;overflow-x:auto}
+#who span{flex:1 0 auto;padding:3px 9px;border-radius:8px;background:#ffffff1c;font-size:14px;border-bottom:3px solid var(--c);white-space:nowrap}#who .on{background:#fff;color:var(--ink)}
+#game{flex:1;min-height:0;display:flex;flex-direction:column}
+#wrap{flex:1;min-height:0;position:relative}#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}#zoom button{width:44px;padding:0;background:#fff;font-size:20px}
+#news{position:absolute;left:10px;right:64px;top:10px;pointer-events:none}#news p{margin:0;background:var(--deep);color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;width:fit-content}
+#panel{background:#fff;height:46%;overflow-y:auto;padding:12px 16px 20px;border-radius:16px 16px 0 0}
+#panel h2{font-size:23px}#panel p{margin:6px 0}.soft{color:var(--soft);font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.row>button{flex:1 1 auto}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin:8px -16px;padding:0 16px;border-bottom:1px solid var(--line)}.tabs button{background:none;border-radius:0;padding:0 11px;flex:none;border-bottom:3px solid transparent}.tabs .on{border-color:var(--gold);font-weight:600}
+.it{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,auto);gap:5px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.it b{display:block;line-height:1.25}.it small{font-size:13px;color:var(--soft);display:block;line-height:1.3}.it button{padding:0 9px;font-size:14px;min-width:44px}.it .b{background:#fbe5b4}
+.li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.li>div{flex:1}.li small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+.dice{display:inline-flex;gap:5px}.dice i{font-style:normal;width:30px;height:30px;border-radius:7px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600}
+.num{font-size:26px;font-family:"Do Hyeon",sans-serif}ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+label{font-size:14px;color:var(--soft)}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+dialog{border:0;border-radius:16px;padding:20px;width:min(560px,calc(100% - 32px));max-height:86%;color:var(--ink)}dialog::backdrop{background:#0b2e36b0}
+.hx{stroke:#0000001f;stroke-width:.7}.road{stroke:#7d5b32;stroke-width:4.5;stroke-linecap:round}.sel{fill:none;stroke:#fff;stroke-width:3}
+.can{fill:#fff;opacity:.3;pointer-events:none}.bad{fill:#a3160f;opacity:.15;pointer-events:none}svg text{font:600 10px "IBM Plex Sans KR",sans-serif;text-anchor:middle;pointer-events:none}svg g{pointer-events:none}svg .hx{pointer-events:auto}
+.unit{transition:transform .3s linear,opacity .25s}#fx text{font-size:13px;paint-order:stroke;stroke:#17292d;stroke-width:3px;fill:#fff}@media(prefers-reduced-motion:reduce){.unit{transition:none}}
+#panel.mini{height:auto}#panel.wait{opacity:.6;pointer-events:none}.net{background:#eef5f4;border-radius:12px;padding:12px;margin:10px 0}.net p{margin:4px 0}.net .row{margin-bottom:0}
+@media(min-width:800px){#game{flex-direction:row}#panel{width:390px;height:auto;border-radius:0}#who{flex-basis:auto}}
+</style></head><body>
+<header id="top"><h1>달란시아</h1><span id="round"></span><div class="r"><button id="undo">되돌리기</button><button id="help">규칙</button><button id="again">새 게임</button></div><div id="who"></div></header>
+<main id="game"><div id="wrap"><svg id="map" tabindex="0" role="application" aria-label="게임 지도"><g id="view"><g id="board"></g><g id="live"></g><g id="army"></g><g id="fx"></g></g></svg><div id="news" aria-live="polite"></div><div id="zoom"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="zme" aria-label="내 말 보기">◎</button></div></div><section id="panel" aria-label="조작판"></section></main>
+<dialog id="rules"><h2>규칙 요약</h2>
+<p>두 왕국 중 하나가 성을 모두 잃으면 끝나고, 그때 금화가 가장 많은 상인이 이깁니다. 남은 상품은 세지 않습니다.</p>
+<ul><li>주사위 2개의 합이 이동력입니다. 평지 1, 산 2, 강은 배를 타면 1이고, 걸어서는 다리로만 건넙니다.</li>
+<li>왕국마다 성 2개와 가까운 마을 2개를 갖고, 나머지는 중립으로 시작합니다. 시작 재고는 성이 종류마다 25개, 마을이 30개이고 세금은 4턴분입니다. 왕국 병사는 한 턴에 이동력 3만큼 움직입니다.</li>
+<li>시세는 그곳의 창고에 적으면 5, 보통이면 3, 많으면 1 금화입니다. 적은 곳에 팔아야 이익입니다. 거래하는 동안 시세는 그대로이고, 이동하거나 턴을 마치면 바뀝니다. 성과 마을은 만드는 아이템만 팔고, 그 아이템은 사들이지 않습니다.</li>
+<li>붉은 칸은 부락의 공격 범위입니다. 부락은 검은 병사를 내보내 범위 안의 모든 무리를 공격합니다. 공격받은 왕국은 그 부락을 쳐서 점령합니다.</li>
+<li>사망하면 100 금화만 들고, 쓰러진 곳에서 가장 가까운 마을에서 다시 시작합니다.</li>
+<li>풍년에는 식량이 어디서나 1 금화입니다. 흉년에는 5 금화이고, 창고에 식량이 많은 곳은 3 금화에 사들입니다.</li>
+<li>산불이 나면 근처의 성과 마을은 활을, 범람하면 식량을 만들지 못하고 그 값이 한 단계(1→3→5) 오릅니다.</li>
+<li>흉년, 풍년, 산불, 범람은 왕국 턴마다 각각 10% 확률로 생기고 3턴 이어집니다. 산불과 범람은 2칸 안에 영향을 줍니다.</li>
+<li>점령당할 것 같은 성은 10 금화에 1개씩 필요한 아이템을 살 수 있는 만큼 삽니다. 닿을 수 있는 적이 수비병보다 많거나 상성에서 앞설 때입니다. 식량으로 병사를 먼저 늘리고, 그다음 무기, 갑옷 순서로 삽니다. 마을은 사지 않습니다.</li>
+<li>왕국 턴은 생산, 세금, 보충과 긴급 구매, 출격, 이동, 전투, 이벤트 순서입니다. 부락의 병사도 함께 움직이고 싸웁니다. 맞닿은 무리는 한 번만 싸웁니다.</li>
+<li>병사는 병과끼리 최대 10명씩 무리를 짓습니다. 방패에 적힌 수가 인원이고, 금색 테두리는 갑옷이 있다는 뜻입니다.</li>
+<li>처음에는 도로와 다리가 없습니다. 왕국의 병사는 길이 강에 막혔거나 6칸 넘게 돌아가야 하면 왕국 세금으로 다리(20 금화)를 놓습니다. 그러고도 금화가 남으면 도로(10 금화)를 놓아 자기 성과 마을을 잇고, 산을 지날 때는 산 옆에도 놓습니다. 플레이어도 같은 값에 다리와 도로를 놓을 수 있습니다.</li>
+<li>도로는 타일 사이의 면을 따라 놓이며, 2칸 떨어진 타일까지 1칸으로 갑니다. 산이어도 이동력 1이면 되지만, 강이나 바다 타일의 면에는 놓을 수 없습니다.</li>
+<li>성, 마을, 부락이 2칸 안에 없는 땅을 지날 때마다 10% 확률로 도적의 습격을 받습니다. 습격을 받으면 용병이 없을 때는 10% 확률로 쓰러지고, 용병이 있으면 10% 확률로 용병 한 명이 대신 쓰러집니다.</li>
+<li>용병이 있으면 맞닿은 성, 마을, 부락을 공격할 수 있습니다. 용병이 보드에 나와 대신 싸우므로 내가 쓰러지지는 않습니다. 궁수 용병은 한 칸 떨어진 곳도 공격합니다.</li>
+<li>투석기는 병사도 아이템도 아닙니다. 적진에 가장 가까운 성이 왕국 세금 20 금화로 한 대씩 만들며, 보드 위에 왕국마다 3대까지 있을 수 있습니다. 혼자서는 성이나 마을을 점령하지 못합니다. 성이나 마을의 수비군은 60% 확률로 두 번, 그 밖의 상대는 10% 확률로 한 번 공격합니다. 항상 수비군을 먼저 공격합니다.</li>
+<li>궁수와 투석기는 타일 하나를 사이에 두고도 공격하며, 그때 근접 병사는 반격하지 못합니다. 산 너머로는 공격할 수 없고, 비스듬한 방향은 사이의 두 타일이 모두 산일 때만 막힙니다. 궁수가 적을 쓰러뜨릴 확률은 20%이고, 유리한 상대인 검사에게는 40%입니다.</li>
+<li>왕국은 마을 하나당 4 금화, 성 하나당 8 금화를 왕국 세금으로 따로 걷습니다. 성과 마을이 받는 세금은 줄지 않습니다. 이 돈으로 투석기를 만들고, 식량을 사서 성과 마을의 병사를 충원하고, 남은 금화는 100 금화까지 저축합니다. 그보다 많으면 넘는 만큼을 금화가 가장 적은 마을부터 1 금화씩 나눠 줍니다.</li>
+<li>왕국은 밀을 먼저 사서 기본 인원(성 12명, 마을 6명)까지 채우고, 그다음 감자를 사서 최대 인원(성 24명, 마을 12명)까지 채웁니다. 식량 2개로 병사 1명이 늘어납니다. 식량은 1개에 10 금화이고, 흉년에는 20 금화, 풍년에는 5 금화입니다. 성의 긴급 구매도 식량값은 같습니다.</li>
+<li>병사는 공격받을 때마다 절반의 확률로 반격합니다. 반격은 다시 반격을 부르지 않습니다.</li>
+<li>용병은 내 턴이 끝날 때마다 1명당 1 금화를 받고, 못 받은 용병은 떠납니다. 상품으로 무기와 갑옷을 줄 수 있습니다.</li>
+<li>왕국의 성과 마을을 침공하면 그 왕국이 적이 됩니다.</li>
+<li>밀과 감자는 병사를 늘리고, 무기와 갑옷은 병사를 강하게 합니다. 무엇을 어디에 파느냐가 전쟁을 바꿉니다.</li></ul>
+<h2>시제품에서 임시로 정한 것</h2>
+<ul><li>자기 성과 마을을 잇는 도로는 길이 짧은 곳부터 한 칸씩 이어 놓습니다. 산 옆의 도로는 그 뒤에 금화가 남으면 놓습니다.</li><li>길이 아군으로 막히면 돌아가는 길을 찾고, 필요하면 다리를 놓습니다.</li><li>왕국 세금은 투석기를 만든 뒤, 다리를 놓아야 하는데 금화가 모자라면 그 몫을 남겨 두고 식량을 삽니다.</li><li>싸움이 끝나면 살아남은 용병은 상단으로 돌아옵니다. 같은 곳은 한 턴에 한 번만 공격합니다.</li><li>배를 타고 강을 지날 때는 도적이 나오지 않습니다.</li></ul>
+<button class="main" id="close">닫기</button></dialog>
+<script src="game.js"></script>
+<script src="link.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),{ITEMS,NAME,CLASS,SPEC,PRICE}=D,KEY='dalancia-proto-2';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let sure=0,seed=(Math.random()*2**31)|0,G=null,sel=null,tab='trade',msg='',undo=[],busy=false,show=false,V={x:0,y:0,k:1},topo=-1,offer={to:null,gi:'wheat',gn:0,gg:0,ti:'wheat',tn:0,tg:0},bar=D.empty(),claimed=null,pre=null,play=null;
+let setup=[{ai:0,name:'상인 1'},{ai:1,name:'상인 2'},{ai:1,name:'상인 3'},{ai:2,name:'상인 4'}];
+const me=()=>G.players[G.turn],S=20,xy=k=>{const [q,r]=D.P(k);return [S*Math.sqrt(3)*(q+r/2),S*1.5*r]};
+const poly=(x,y,s=S)=>Array.from({length:6},(_,i)=>{const a=Math.PI/180*(60*i-30);return (x+s*Math.cos(a)).toFixed(1)+','+(y+s*Math.sin(a)).toFixed(1)}).join(' ');
+const own=o=>o===0?'파란 왕국':o===1?'빨간 왕국':o===2?'부락':o>9?G.players[o-10].name:'중립',col=o=>o===0?'var(--c0)':o===1?'var(--c1)':o===2?'#17181a':o>9?`var(--p${o-10})`:'var(--cn)';
+const TN={plain:'평지',mount:'산',river:'강'};
+
+/* 지도 */
+const art={
+ castle:c=>`<path d="M-12 9V-7h5v4h4v-7h6v7h4v-4h5V9z" fill="${c}" stroke="#fff" stroke-width="1.4"/><path d="M5 9V-3h2v-4h5V9z" fill="#0003"/><path d="M-3 9V3a3 3 0 0 1 6 0v6z" fill="#fff"/><path d="M0-10v-7l7 2.500-7 2.500" fill="${c}" stroke="#fff" stroke-width="1"/>`,
+ village:c=>`<path d="M-11 8V-1l6-6 6 6v9z" fill="${c}" stroke="#fff" stroke-width="1.300"/><path d="M0 8V2l5-5 6 5v6z" fill="${c}" stroke="#fff" stroke-width="1.300"/><path d="M5-3l6 5v6H7V1z" fill="#0003"/><path d="M-7 8V2h4v6z" fill="#fff"/>`,
+ camp:()=>`<path d="M-12 8L0-10 12 8z" fill="#3b2a25" stroke="#fff" stroke-width="1.300"/><path d="M0-10L12 8H4z" fill="#0005"/><path d="M-4 8L0-1l4 9z" fill="#f0643c"/>`};
+const world=()=>G||(pre?.seed0===seed?pre:(pre=Object.assign(D.create(seed,[{name:''},{name:''}]),{seed0:seed})));
+function drawBoard(G=world()){ const T=G.tiles,ks=Object.keys(T);let h='';
+ for(const k of ks){const [x,y]=xy(k);h+=`<polygon points="${poly(x,y+4,S+2.500)}" fill="#0f4a54"/>`}
+ for(const k of ks){const t=T[k],[x,y]=xy(k),[q,r]=D.P(k),v=((q*7+r*13)%3+3)%3;
+  h+=`<polygon class="hx" data-k="${k}" points="${poly(x,y)}" fill="${t.t==='river'?'#57b7cf':t.t==='mount'?'#a79c8c':['#b9cf7c','#b1c973','#c1d486'][v]}"/>`;
+  if(t.t==='mount')h+=`<g transform="translate(${x} ${y})"><path d="M-14 9L-4-9 3 2 7-4 14 9z" fill="#786e62"/><path d="M-4-9L3 2 7-4 14 9H2z" fill="#5f564d"/><path d="M-4-9l-4 7 3-1 2 2 2-3z" fill="#fff"/></g>`;
+  if(t.t==='river')h+=`<path d="M${x-9} ${y-3}q4.500-4 9 0t9 0M${x-9} ${y+5}q4.500-4 9 0t9 0" fill="none" stroke="#e3f6fa" stroke-width="1.600" opacity=".8"/>`;
+  if(t.bridge)h+=`<g transform="translate(${x} ${y})"><path d="M-15 6Q0-9 15 6" fill="none" stroke="#6b4522" stroke-width="7"/><path d="M-15 4Q0-11 15 4" fill="none" stroke="#c9935a" stroke-width="3"/></g>`;
+  if(t.pier)h+=`<g transform="translate(${x} ${y})"><path d="M-10 6h20M-7 6v6M0 6v6M7 6v6" stroke="#6b4522" stroke-width="3"/><path d="M-7 2h14l-3 4h-8z" fill="${t.pier==='sea'?'#17292d':'#a0522d'}"/><path d="M0 2v-13l7 9H0" fill="#fff"/></g>`;}
+ for(const e in G.roads){const [a,b]=e.split('|').map(xy),[c,d]=D.ends(e).map(xy).map(p=>[(p[0]+a[0]+b[0])/3,(p[1]+a[1]+b[1])/3]);h+=`<line class="road" x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}"/>`}
+ $('board').innerHTML=h;topo=G.topo; }
+function drawLive(G=world()){ let h='';const at={};
+ for(const s of G.sites)if(!s.dead){const [x,y]=xy(s.pos);h+=`<g transform="translate(${x} ${y})">${art[s.type](col(s.owner))}<rect x="-9" y="9" width="18" height="11" rx="5" fill="#fff"/><text y="18" fill="#17292d">${s.men.length}</text></g>`;
+  if(s.type==='camp')for(const k in G.tiles)if(D.hex(k,s.pos)<=D.TEMP.campRange)at[k]=1}
+ let z='';for(const k of G.flood?.tiles||[])z+=`<polygon points="${poly(...xy(k))}" fill="#123fae" opacity=".5"/>`;for(const k of G.fire?.tiles||[]){const [x,y]=xy(k);z+=`<polygon points="${poly(x,y)}" fill="#e8501a" opacity=".55"/><path transform="translate(${x} ${y})" d="M0-12Q9-3 7 4 5 10 0 10-6 10-7 4-7-1-3-4-2 0 0-1 2-5 0-12z" fill="#ffc933" stroke="#a3260f" stroke-width="1.300"/>`}
+ for(const k in at)z+=`<polygon class="bad" points="${poly(...xy(k))}"/>`;
+ const p=G.phase==='play'?me():null;
+ if(p&&!p.ai&&p.rolled&&!busy&&mine()){const r=D.reach(G,p).d;for(const k in r)if(k!==p.pos)z+=`<polygon class="can" points="${poly(...xy(k),S-3)}"/>`}
+ for(const k in G.piles){const [x,y]=xy(k);h+=`<g transform="translate(${x+10} ${y+8})"><rect x="-6" y="-6" width="12" height="11" fill="#9a6a35" stroke="#fff"/><path d="M-6-1h12" stroke="#fff"/></g>`}
+ for(const b of G.boats){const [x,y]=xy(b.pos);h+=`<path transform="translate(${x} ${y})" d="M-9 2H9L5 8H-5zM0 1v-13l8 11z" fill="var(--p${b.owner})" stroke="#fff"/>`}
+ G.players.forEach((a,i)=>{if(!a.pos)return;const [x,y]=xy(a.pos),n=G.players.filter((b,j)=>j<i&&b.pos===a.pos).length;h+=`<g transform="translate(${x+8-n*7} ${y-10})"><ellipse cy="9" rx="8" ry="3" fill="#0004"/><path d="M-7 9Q-6-2 0-2T7 9z" fill="var(--p${i})" stroke="#fff" stroke-width="1.500"/><circle cy="-6" r="5" fill="var(--p${i})" stroke="#fff" stroke-width="1.500"/><path d="M-7-8H7L3-13h-6z" fill="var(--gold)" stroke="#fff"/></g>`});
+ if(sel){z+=`<polygon class="sel" points="${poly(...xy(sel),S-1)}"/>`}
+ $('live').innerHTML=z+h;if(!play)army(units()); }
+/* 병사 무리: 왕국 색 방패에 병과 그림과 인원 */
+const ICON={'':'<path d="M0-6V5M-2-4L0-8l2 4" />',sword:'<path d="M-4 4L4-6M-5 0l4 4" />',bow:'<path d="M-3-7Q6-1-3 5zM-5-1H5" />',shield:'<path d="M-4-6H4V0Q4 3 0 5-4 3-4 0z" />',catapult:'<path d="M-6 4H4M-4 4L3-5M-4-2L1 1" /><circle cx="4" cy="-6" r="1.800" />'},SPOT={'':[-9,-8],sword:[9,-8],bow:[-9,8],shield:[9,8],catapult:[0,-15]};
+const token=q=>`<path d="M-8-10H8V2Q8 8 0 11-8 8-8 2z" fill="${col(q.own)}" stroke="${q.a?'#f4b73b':'#fff'}" stroke-width="${q.a?2.200:1.300}"/><g fill="none" stroke="#fff" stroke-width="1.600" stroke-linecap="round">${ICON[q.c]}</g><circle cx="6" cy="8" r="6.500" fill="#fff"/><text x="6" y="11.800" style="font-size:10.500px" fill="#17292d">${q.n}</text>`;
+const units=()=>world().squads.map(q=>({id:q.id,own:q.own,c:q.c,n:q.men.length,a:q.men.filter(m=>m.a).length,pos:q.pos}));
+function army(list){ const box=$('army'),had=new Map([...box.children].map(e=>[e.dataset.id,e])),crowd={};list.forEach(q=>crowd[q.pos]=(crowd[q.pos]||0)+1);
+ for(const q of list){let e=had.get(''+q.id);had.delete(''+q.id);if(!e){e=document.createElementNS('http://www.w3.org/2000/svg','g');e.dataset.id=q.id;e.setAttribute('class','unit');box.append(e)}
+  const [x,y]=xy(q.pos),o=crowd[q.pos]>1||D.siteAt(world(),q.pos)?SPOT[q.c]:[0,0],h=token(q);e.style.transform=`translate(${x+o[0]*.9}px,${y+o[1]*.9}px) scale(${crowd[q.pos]>1?.95:1.15})`;if(e._h!==h)e.innerHTML=e._h=h}
+ had.forEach(e=>e.remove()); }
+const apply=()=>$('view').setAttribute('transform',`translate(${V.x} ${V.y}) scale(${V.k})`);
+function fit(){ const b=$('map').getBoundingClientRect(),p=Object.keys(world().tiles).map(xy),X=p.map(a=>a[0]),Y=p.map(a=>a[1]),x0=Math.min(...X)-26,x1=Math.max(...X)+26,y0=Math.min(...Y)-26,y1=Math.max(...Y)+30;V.k=Math.min(b.width/(x1-x0),b.height/(y1-y0));V.x=b.width/2-V.k*(x0+x1)/2;V.y=b.height/2-V.k*(y0+y1)/2;apply(); }
+function zoom(f,cx,cy){ const b=$('map').getBoundingClientRect();cx??=b.width/2;cy??=b.height/2;const k=Math.max(.35,Math.min(3.5,V.k*f));V.x=cx-(cx-V.x)*k/V.k;V.y=cy-(cy-V.y)*k/V.k;V.k=k;apply(); }
+function focus(k,z){ const b=$('map').getBoundingClientRect(),[x,y]=xy(k);const px=x*V.k+V.x,py=y*V.k+V.y;if(!z&&px>30&&py>30&&px<b.width-30&&py<b.height-30)return;if(z)V.k=Math.max(V.k,z);V.x=b.width/2-x*V.k;V.y=b.height/2-y*V.k;apply(); }
+{ const m=$('map'),P=new Map();let moved=0,gap=0;
+ m.addEventListener('pointerdown',e=>{P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===1)moved=0});
+ addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];if(P.size===1){V.x+=n[0]-o[0];V.y+=n[1]-o[1];moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1])}P.set(e.pointerId,n);if(P.size===2){const [a,c]=[...P.values()],g=Math.hypot(a[0]-c[0],a[1]-c[1]),b=m.getBoundingClientRect();if(gap)zoom(g/gap,(a[0]+c[0])/2-b.left,(a[1]+c[1])/2-b.top);gap=g;moved=99}apply()});
+ const up=e=>{P.delete(e.pointerId);gap=0};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+ m.addEventListener('wheel',e=>{e.preventDefault();const b=m.getBoundingClientRect();zoom(e.deltaY<0?1.15:.87,e.clientX-b.left,e.clientY-b.top)},{passive:false});
+ m.addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k||moved>8||!G)return;tap(k)});
+ m.addEventListener('keydown',e=>{const a={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,40],ArrowDown:[0,-40]}[e.key];if(a){V.x+=a[0];V.y+=a[1];apply();e.preventDefault()}}); }
+function tap(k){ if(busy||show||G.phase==='over')return;const p=me();if(!mine()){sel=k===sel?null:k;return render()}if(k===sel&&G.phase==='play'&&p.rolled&&k!==p.pos&&k in D.reach(G,p).d)return act('go');sel=k;msg='';if(G.phase==='play'&&k===p.pos)sel=null;render(); }
+
+/* 함께 하기: 방을 연 기기가 진행하고, 다른 기기는 자기 차례의 조작을 보낸다 */
+const NK='dalancia-net',LOCAL=['ok','back','tab','b+','b-','fast','skip'],TABS=['trade','crew','build','deal','log'];
+const N={role:null,ready:false,none:false,seen:null,gid:0,n:0,seats:[],seat:-1,ai:0,ask:null,undo:false,host:'',stage:'',q:[],last:new Map(),claimed:null,as:false,doing:false,wait:false,id:'',nick:'',dev:''};
+{ let s={};try{s=JSON.parse(localStorage.getItem(NK))||{}}catch{}N.dev=typeof s.dev==="string"&&/^[a-z0-9]{8,24}$/.test(s.dev)?s.dev:(Math.random().toString(36)+Math.random().toString(36)).replace(/[^a-z0-9]/g,'').slice(0,20);N.nick=String(s.nick||'').slice(0,10);N.gone=s.gid||0;keep(s.gid||0); }
+function keep(gid){ N.gone=gid;if(!N.temp)try{localStorage.setItem(NK,JSON.stringify({dev:N.dev,nick:N.nick,gid}))}catch{} }
+const devOf=k=>String(k).split('/')[1]||'',byOf=k=>String(k).split('/')[0],peers=()=>{try{return N.room?.peers()||[]}catch{return []}};
+const pdev=p=>{const d=p.presence?.dev;return typeof d==='string'&&/^[a-z0-9]{8,24}$/.test(d)?d:''};
+const sameSeat=(s,by,dev)=>!!dev&&devOf(s.key)===dev&&(!by||!byOf(s.key)||byOf(s.key)===by);
+const mine=()=>!N.role||!!G&&G.turn===N.seat&&!me().ai;
+const online=d=>d===N.dev||Date.now()-(N.last.get(d)||N.since||0)<8000;
+const away=i=>!!N.role&&!!N.seats[i]&&N.seats[i].key!=='ai'&&!online(devOf(N.seats[i].key));
+const newer=d=>d.gid>N.gid||d.gid===N.gid&&d.n>N.n;
+const mySeat=()=>N.seats.findIndex(s=>sameSeat(s,N.id,N.dev));
+function push(last){ if(N.role!=='host')return;N.n++;if(N.stage==='play')N.claimed=claimed;
+ send1({v:1,gid:N.gid,n:N.n,host:N.dev,stage:N.stage,seats:N.seats.map(s=>({key:s.key,name:s.name})),ai:N.ai,seed,G:N.stage==='play'?JSON.stringify(G):null,last:{by:N.as===false?N.seat:N.as,v:null,...last},ask:N.ask,undo:undo.length>0}); }
+async function send1(d){ N.out=d;if(N.writing)return;N.writing=true;let bad=0;while(N.out){const x=N.out;N.out=null;try{await N.ref.set(x);bad=0;N.off=false}catch{if(++bad>4){N.off=true;render();break}N.out??=x;await wait(700*bad)}}N.writing=false; }
+/* 방 */
+const nick=()=>N.nick.trim().slice(0,10)||'상인';
+async function openRoom(){ if(N.link){if(N.busy)return;N.busy=true;msg='방을 만들고 있습니다.';render();try{if(LINK.on)await LINK.close();await LINK.create();await attach(LINK)}catch{msg='중계 서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.';N.busy=false;return render()}N.busy=false}
+ N.role='host';N.gid=Math.max(Date.now(),(N.seen?.gid||0)+1);N.n=0;N.stage='lobby';N.seats=[{key:N.id+'/'+N.dev,name:nick()}];N.seat=0;N.ask=null;N.ai=0;G=null;undo=[];sel=null;show=false;msg='';topo=-1;keep(N.gid);hello(N.gid);push({a:'open'});lobby();render();fit(); }
+function joinRoom(){ const d=N.seen;if(!d)return;N.role='guest';N.gid=0;N.n=0;G=null;sel=null;show=false;msg='';topo=-1;keep(d.gid);hello(d.gid);N.q.push(d);drain(); }
+function hello(gid){ N.room?.presence({dev:N.dev,name:nick(),join:gid,act:null}).catch(()=>{}); }
+function leave(t){ if(play)play.stop=true;if(N.role==='host'){N.stage='closed';push({a:'close'})}N.role=null;N.q=[];N.seat=-1;N.wait=false;N.off=false;busy=false;G=null;sel=null;show=false;undo=[];topo=-1;msg=t||'';keep(0);hello(0);if(N.link){N.seen=null;const o=N.out,w=()=>N.writing?setTimeout(w,100):LINK.close();N.room=null;N.ready=true;setTimeout(w,200)}render();fit(); }
+function takeOver(){ const d=N.seen;if(!d?.G)return;resume(d);push({a:'host'});render(); }
+function resume(d){ N.role='host';N.gid=d.gid;N.n=d.n;N.stage=d.stage;N.seats=d.seats;N.ai=d.ai||0;N.ask=d.ask||null;N.claimed=d.last?.ui?.claimed??null;seed=d.seed;undo=[];sel=null;show=false;msg='';topo=-1;N.seat=mySeat();G=d.G?D.upgrade(JSON.parse(d.G)):null;claimed=N.seat===G?.turn?N.claimed:null;keep(N.gid);hello(N.gid);render();fit();if(G)run(); }
+function lobby(){ if(N.role!=='host')return;const P=peers().filter(p=>p.kind!=='agent'&&!p.sameTab&&pdev(p)&&p.presence.join===N.gid);
+ if(N.stage==='lobby'){const S=N.seats.filter((s,i)=>!i||online(devOf(s.key))&&!peers().some(p=>pdev(p)===devOf(s.key)&&p.presence.join!==N.gid));
+  for(const p of P){const nm=String(p.presence.name||'상인').slice(0,10),o=S.find(s=>sameSeat(s,p.by,pdev(p)));if(o)o.name=nm;else if(S.length<4)S.push({key:(p.by||'')+'/'+pdev(p),name:nm})}
+  N.ai=Math.min(N.ai,4-S.length);const k=JSON.stringify(S);if(k!==N.sig){N.sig=k;N.seats=S;push({a:'lobby'});render()}}
+ else if(N.stage==='play')for(const p of P){ const c=p.presence.claim;if(N.link&&Number.isInteger(c)&&N.seats[c]&&away(c)&&!N.seats.some(s=>sameSeat(s,null,pdev(p)))){N.seats[c].key='/'+pdev(p);push({a:'seat'});render();continue}
+  // 기기 표시를 잃은 사람은 같은 계정의 끊긴 자리로 돌아온다
+  if(!p.by||N.seats.some(s=>sameSeat(s,p.by,pdev(p))))continue;const s=N.seats.find((s,i)=>byOf(s.key)===p.by&&away(i));if(s){s.key=p.by+'/'+pdev(p);push({a:'seat'});render()}} }
+function beat(){ if(!N.ready)return;for(const p of peers())if(pdev(p))N.last.set(pdev(p),Date.now());lobby();pump();
+ const s=N.role+N.seats.map((_,i)=>+away(i)).join('')+(N.role==='guest'&&!online(N.host));if(s!==N.was){N.was=s;if(!busy&&!play)render()} }
+/* 진행하는 기기 */
+function pump(){ if(N.role!=='host'||N.stage!=='play'||N.doing||!G)return;
+ for(const p of peers()){const q=p.presence?.act;if(!q||p.sameTab||q.gid!==N.gid||q.n!==N.n||typeof q.a!=='string')continue;const i=N.seats.findIndex(s=>sameSeat(s,p.by,pdev(p)));if(i<0)continue;
+  if(!(i===G.turn||N.ask&&i===N.ask.to&&/^(yes|no)$/.test(q.a)))continue;if(busy){if(play)play.stop=true;return}perform(i,q);return} }
+const int=(x,m=99999)=>Math.max(0,Math.min(m,Math.floor(+x)||0)),item=x=>ITEMS.includes(x)?x:ITEMS[0];
+async function perform(i,q){ if(N.doing||busy)return;N.doing=true;N.as=i;const a=q.a,v=q.v??undefined,away1=i!==N.seat,k={sel,tab,msg,bar,offer,claimed,show};let go=false;
+ try{ if(a==='yes'||a==='no'){const s=N.ask;N.ask=null;if(s&&s.to===i){const A=G.players[s.from],B=G.players[i];msg=a==='no'?`${B.name} 님이 거절했습니다.`:D.trade(G,A,B,s.give,s.get)?`${A.name} 님과 ${B.name} 님이 거래했습니다.`:'금화나 아이템, 짐칸이 모자라 거래하지 못했습니다.';undo=[]}k.msg=msg;claimed=N.claimed;push({a,ui:{msg,claimed}})}
+  else { if(away1){const x=q.x||{},o=x.offer||{};sel=typeof x.sel==='string'&&Object.hasOwn(G.tiles,x.sel)?x.sel:null;tab=TABS.includes(x.tab)?x.tab:'trade';bar=Object.fromEntries(ITEMS.map(t=>[t,int(x.bar?.[t])]));offer={to:int(o.to,3),gi:item(o.gi),gn:int(o.gn),gg:int(o.gg),ti:item(o.ti),tn:int(o.tn),tg:int(o.tg)};claimed=N.claimed;show=false;msg=''}
+   const t=document.createElement('template');let ok=a==='undo'?undo.length>0:false;if(a!=='undo'){t.innerHTML=view();ok=[...t.content.querySelectorAll('button[data-a]')].some(b=>b.dataset.a===a&&b.dataset.v===(v===undefined?undefined:String(v))&&!b.disabled)}
+   N.ask=null;if(!ok)push({a:'none',ui:{msg,claimed}});else if(a==='undo'){undoOne();push({a,ui:{msg,claimed}})}else{const g=G;await doAct(a,v);go=(a==='end'||a==='start')&&G===g}
+   if(away1&&N.role==='host'){const s=show,m=msg;({sel,tab,bar,offer,claimed}=k);if(a==='end')claimed=null;show=s||k.show;msg=m&&G?`${G.players[i].name} 님: ${m}`:''} } }
+ finally{N.doing=false;N.as=false} if(N.role!=='host')return;render();if(go)await run();pump(); }
+async function standIn(){ if(busy||N.doing||!away(G.turn))return;const g=G;N.ask=null;undo=[];busy=true;render();if(G.phase==='start'){D.aiStart(G);push({a:'ai'})}else{D.aiTurn(G);push({a:'ai'});render();await wait(500);if(G===g)await finish()}if(G!==g)return;busy=false;run(); }
+function undoOne(){ G=JSON.parse(undo.pop());claimed=null;sel=null;msg='';topo=-1; }
+/* 다른 기기 */
+function ask1(a,v){ if(N.wait)return;N.wait=true;const n=N.n;N.room.presence({act:{gid:N.gid,n,a,v:v??null,x:{sel,tab,bar,offer}}}).catch(()=>{});render();setTimeout(()=>{if(N.wait&&N.n===n){N.wait=false;msg='응답이 늦습니다. 방을 연 휴대폰의 화면이 켜져 있는지 확인해 주세요.';render()}},12000); }
+async function drain(){ if(N.work)return;N.work=true;try{while(N.q.length){const d=N.q.shift();if(N.role==='guest'&&newer(d))await take(d)}}finally{N.work=false} }
+async function take(d){ const old=d.gid===N.gid?G:null,was=old?old.turn:-1,round=old?.round,s=old&&d.n===N.n+1?d.last:null;
+ Object.assign(N,{gid:d.gid,n:d.n,seats:d.seats,ask:d.ask||null,undo:!!d.undo,host:d.host,stage:d.stage,ai:d.ai||0,wait:false});N.seat=mySeat();if(N.seat>=0&&N.claim){N.claim=false;N.room?.presence({claim:null})}
+ if(d.stage==='closed')return leave('방을 연 사람이 놀이를 마쳤습니다.');
+ if(d.stage==='lobby'||!d.G){const f=G||topo<0;G=null;if(seed!==d.seed||f)topo=-1;seed=d.seed;render();if(f)fit();return}
+ const act=s&&s.by===N.seat;
+ if(s&&N.q.length<2)try{if(s.a==='end'){show=false;const F=D.endTurn(G);if(F){sel=null;msg='';busy=true;await replay(F)}}else if(s.a==='attack'){const p=me(),t=G.sites[+s.v],r=D.attack(G,p,t);claimed=null;if(r)await skirmish(p,t,r)}}catch{}
+ busy=false;play=null;$('fx').innerHTML='';if(N.role!=='guest')return;
+ G=D.upgrade(JSON.parse(d.G));if(!old||s?.a==='undo'||s?.a==='build')topo=-1;if(old&&G.round!==round&&G.phase!=='over')show=true;
+ const m=String(s?.ui?.msg||''),a=s?.a;if(act){msg=m;claimed=s.ui?.claimed??null;if(['go','start','boat','undo'].includes(a))sel=null;if(a==='go'||a==='boat')tab='trade';if(['go','barter','end'].includes(a))bar=D.empty();if(a==='attack'&&claimed!==null&&G.sites[claimed].pos!==G.players[N.seat].pos)sel=G.sites[claimed].pos}
+ else if(s&&a!=='seat'){msg=!m?'':a==='yes'||a==='no'?m:`${G.players[s.by]?.name||''} 님: ${m}`;if(G.turn===N.seat&&a!=='yes'&&a!=='no')claimed=null}
+ if(G.phase!=='over'&&G.turn===N.seat&&(was!==N.seat||a==='start')){sel=null;claimed=null;bar=D.empty();tab='trade';msg='내 차례입니다.'}
+ render();if(!old)fit();if(G.phase==='play'&&was!==G.turn)focus(me().pos); }
+/* 화면 */
+function netCard(){ if(N.link&&!LINK.on)return `<div class="net"><b>다른 휴대폰과 함께 하기</b><p class="soft">방을 열면 링크가 생깁니다. 링크를 받은 사람은 가입 없이 바로 들어옵니다.</p><label>내 이름<input id="nick" value="${esc(N.nick)}" maxlength="10" placeholder="상인" autocomplete="off"></label><div class="row">${btn('net-open',N.busy?'여는 중':'방 열기',{c:'main',off:N.busy})}</div></div>`;
+ if(N.link&&!N.ready)return `<p class="soft">${N.off?'중계 서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요. 계속 다시 시도합니다.':'방에 연결하고 있습니다.'}</p>`;
+ const d=N.seen,nm=`<label>내 이름<input id="nick" value="${esc(N.nick)}" maxlength="10" placeholder="상인" autocomplete="off"></label>`;
+ if(!N.ready)return N.none?'<p class="soft">다른 휴대폰과 함께 하려면 Claude에 로그인한 뒤 초대받은 계정으로 이 링크를 여세요.</p>':window.claude?.use?'<p class="soft">다른 휴대폰과 함께 할 수 있는지 확인하고 있습니다.</p>':'';
+ const live=d&&d.host!==N.dev&&(d.stage==='lobby'||d.stage==='play');
+ return `<div class="net"><b>다른 휴대폰과 함께 하기</b>`+(live?`<p class="soft">${d.stage==='lobby'?'방이 열려 있습니다.':'놀이가 진행 중입니다.'} ${esc(d.seats.map(s=>s.name).join(', '))}</p>${nm}<div class="row">${btn('net-join',d.stage==='lobby'?'참가하기':'들어가기',{c:'main'})}${N.owner&&d.stage==='play'&&!(N.link&&online(d.host))?btn('net-host','이 기기에서 이어서 진행'):''}</div>`:'')
+ +(N.link&&live?'':N.owner?(live?'':`<p class="soft">${N.link?'이 링크의 방은 닫혔습니다. 새 방을 열 수 있습니다.':'방을 열고 친구를 기다립니다.'}</p>${nm}`)+`<div class="row">${btn('net-open',live?'새 방 열기':'방 열기',{c:live?'':'main'})}</div>`:live?'':'<p class="soft">방이 열리면 여기에 참가 단추가 나타납니다.</p>')+`</div>`; }
+function lobbyView(){ const h=N.role==='host',t=N.seats.length+N.ai;return `<h2>${h?'친구를 기다리고 있습니다':N.seat<0?'자리가 나기를 기다립니다':'시작을 기다리고 있습니다'}</h2>`+(h&&N.link?`<label>초대 링크<input id="lk" readonly value="${esc(LINK.url())}"></label><div class="row">${btn('net-copy','링크 복사')}${navigator.share?btn('net-share','링크 보내기'):''}</div><p class="soft">링크를 받은 사람은 가입 없이 바로 들어옵니다. 놀이하는 동안 이 화면을 켜 두세요.</p>`:'')+N.seats.map((s,i)=>`<div class="li"><div>${i+1}. ${esc(s.name)}<small>${i===N.seat?'나':i?'참가함':'방을 연 사람'}</small></div></div>`).join('')
+ +(h?`<div class="li"><div>AI 상인 ${N.ai}명</div>${btn('net-ai-','−',{off:!N.ai})}${btn('net-ai+','+',{off:t>3})}</div>${N.link?'':'<p class="soft">웹 브라우저로 연 Claude의 공유 메뉴에서 친구를 이메일로 초대한 뒤 링크를 보내세요. 친구는 초대받은 Claude 계정으로 로그인해야 합니다. 놀이하는 동안 이 화면을 켜 두세요.</p>'}<div class="row">${btn('net-map','다른 지도')}${btn('net-start','시작하기',{c:'main',off:t<2})}</div>`:'<p class="soft">방을 연 사람이 시작하면 바로 시작됩니다.</p>'); }
+function watchView(){ const p=me(),m=G.players[N.seat],s=N.ask,x=o=>[o.gold&&`금화 ${o.gold}`,o.n&&`${NAME[o.item]} ${o.n}개`].filter(Boolean).join(', ')||'없음';let h='';
+ if(s&&s.to===N.seat)h+=`<h2>${esc(G.players[s.from].name)} 님의 거래 제안</h2><p>내가 받을 것: <b>${x(s.give)}</b><br>내가 줄 것: <b>${x(s.get)}</b></p><div class="row">${btn('no','거절')}${btn('yes','거래하기',{c:'main'})}</div>`;
+ h+=`<h2>${esc(p.name)} 님의 차례</h2><p class="soft">${G.phase==='start'?'시작할 곳을 고르고 있습니다.':p.rolled?`주사위 ${p.dice.join(', ')}. 남은 이동력 ${p.ap}`:'주사위를 굴리기 전입니다.'}</p>`;
+ if(away(G.turn))h+=`<p style="color:#a3160f">${esc(p.name)} 님의 연결이 끊겼습니다.</p>`+(N.role==='host'?`<div class="row">${btn('net-skip','이번 차례를 AI에게 맡기기')}</div>`:'');
+ if(sel)return h+info(sel)+`<div class="row">${btn('back','닫기')}</div>`;
+ if(m&&G.phase==='play')h+=`<p>나: 금화 <b>${m.gold}</b>, 짐 <b>${D.load(m)}/${D.cap(m)}</b><br><span class="soft">${goods(m.goods)}<br>용병: ${men(m.mercs)}</span></p>`;else if(!m)h+='<p class="soft">구경하고 있습니다.</p>'+(N.link?N.seats.map((s,i)=>away(i)?`<div class="row">${btn('net-claim',`${esc(s.name)} 님의 자리로 들어가기`,{v:i})}</div>`:'').join(''):'');
+ return h+(G.report.length?`<p><b>지난 전황</b></p>`+G.report.map(r=>`<p class="soft">${esc(r.t)}</p>`).join(''):''); }
+function netAct(a,v){ if(a==='net-open')openRoom();else if(a==='net-join')joinRoom();else if(a==='net-host')takeOver();else if(a==='net-leave')leave();else if(a==='net-claim'){N.claim=true;N.room?.presence({claim:+v})}
+ else if(a==='net-copy'){const ok=()=>{msg='링크를 복사했습니다.';render()},no=()=>{$('lk').select();try{document.execCommand('copy')&&ok()}catch{}};navigator.clipboard?.writeText?navigator.clipboard.writeText(LINK.url()).then(ok,no):no()}
+ else if(a==='net-share')navigator.share({title:'달란시아',text:'달란시아에서 함께 장사해요.',url:LINK.url()}).catch(()=>{});
+ else if(N.role!=='host')return;else if(a==='net-skip')standIn();else if(N.stage!=='lobby')return;
+ else if(a==='net-ai+'||a==='net-ai-'){N.ai=Math.max(0,Math.min(4-N.seats.length,N.ai+(a==='net-ai+'?1:-1)));push({a:'lobby'});render()}
+ else if(a==='net-map'){seed=(Math.random()*2**31)|0;topo=-1;push({a:'lobby'});render();fit()}
+ else if(a==='net-start'){for(let i=0;i<N.ai;i++)N.seats.push({key:'ai',name:`AI 상인 ${i+1}`});if(N.seats.length<2)return;G=D.create(seed,N.seats.map(s=>({name:s.name,ai:s.key==='ai'})));N.stage='play';topo=-1;undo=[];sel=null;show=false;msg='';push({a:'new'});render();fit();run()} }
+async function act(a,v){ if(a.startsWith('net-'))return netAct(a,v);if(!N.role||LOCAL.includes(a))return doAct(a,v);if(N.stage!=='play'||!G)return;
+ const reply=a==='yes'||a==='no';if(reply?N.ask?.to!==N.seat:!mine())return;if(N.role==='guest')return ask1(a,v);if(!busy)return perform(N.seat,{a,v}); }
+async function solo(){ for(let i=0;i<3;i++){const r=await new Promise(ok=>{try{navigator.locks.request('dalancia-'+N.dev,{ifAvailable:true},l=>{ok(!!l);return l?new Promise(()=>{}):null}).catch(()=>ok(true))}catch{ok(true)}});if(r)return;await wait(300)}
+ N.temp=true;N.gone=0;N.dev=(Math.random().toString(36)+Math.random().toString(36)).replace(/[^a-z0-9]/g,'').slice(0,20); } // 같은 브라우저의 다른 탭은 다른 사람으로 본다
+async function connect(){ await solo();if(window.claude?.use)return attach(window.claude);if(!window.LINK)return;N.link=true;LINK.status(ok=>{if(N.off!==!ok){N.off=!ok;if(!busy&&!play)render()}});if(LINK.on)return attach(LINK);N.ready=true;if(!G)render(); }
+async function attach(c){ N.since=Date.now();let R=[];try{R=await Promise.all(['room','db','user'].map(n=>c.use(n)))}catch{}const [room,db,user]=R;if(!room||!db||!user){N.none=true;if(!G)render();return}
+ N.room=room;N.owner=await user.isOwner();N.id=String(await user.id()||'').replace(/\//g,'');N.ref=db.doc('games/current');
+ const dead=()=>{N.ready=false;N.none=true;if(!G)render()};room.onPeers(beat,dead);N.tick??=setInterval(beat,2500);hello(0);
+ N.ref.onSnapshot(s=>{if(s.metadata?.fromCache)return;const first=!N.ready;N.ready=true;const d=s.exists?s.data():null;
+  if(!d||d.v!==1||!Array.isArray(d.seats)){if(first&&!G)render();return}N.seen=d;
+  if(N.role==='host'){if(d.host!==N.dev&&newer(d)){if(play)play.stop=true;N.role='guest';N.gid=0;N.out=null;G=null;topo=-1;N.q=[d];drain()}return}
+  if(N.role==='guest'){N.q.push(d);drain();return}
+  if(d.stage!=='closed'&&N.gone===d.gid){if(play)play.stop=true;if(d.host===N.dev&&N.owner)return resume(d);return joinRoom()}
+  if(!G)render()},dead); }
+
+/* 조작판 */
+const btn=(a,t,o={})=>`<button data-a="${a}" ${o.v!==undefined?`data-v="${o.v}"`:''} ${o.off?'disabled':''} class="${o.c||''}">${t}</button>`;
+const men=a=>{const o={};a.forEach(m=>{const k=(m.c?CLASS[m.c]:'일반병');o[k]=(o[k]||0)+1});const r=a.filter(m=>m.a).length;return Object.entries(o).map(([k,n])=>`${k} ${n}`).join(', ')+(r?` (갑옷 ${r})`:'')||'없음'};
+function info(k){ const t=G.tiles[k],s=D.siteAt(G,k),L=[];let title=TN[t.t];
+ if(s){title=`${own(s.owner)} ${SPEC[s.type].label}`;if(s.type==='camp')title='부락';else L.push(`금화 ${s.gold}. 생산: ${ITEMS.filter(i=>D.sells(s,i)).map(i=>NAME[i]).join(', ')}`,ITEMS.filter(i=>D.buys(s,i)).map(i=>`${NAME[i]} ${D.sellPrice(G,s,i)}`).join(' · ')+' 금화에 삽니다');if(s.owner===0||s.owner===1)L.push(`왕국 세금: ${G.coffer[s.owner]} 금화 남음`);L.push('병사: '+men(s.men));if(s.type==='camp'){const a=[0,1].filter(o=>G.angry[o].includes(s.id)).map(own);if(a.length)L.push(a.join(', ')+'이 이 부락을 노립니다.')}if(G.fire?.sites.includes(s.id))L.push('산불: 활을 만들지 못하고 활 값이 한 단계 높습니다.');if(G.flood?.sites.includes(s.id))L.push('범람: 식량을 만들지 못하고 식량 값이 한 단계 높습니다.')}
+ if(t.bridge)title='다리';if(t.pier==='river')title='강 부두';if(t.pier==='sea'){title='바다 부두';L.push(`아무 아이템 ${t.ratio}개를 ${NAME[t.gives]} 1개로 바꿉니다.`)}
+ G.squads.filter(q=>q.pos===k).forEach(q=>L.push(`${own(q.own)} ${q.c?CLASS[q.c]:'일반병'}${q.c==='catapult'?` ${q.men.length}대`:` 무리: ${q.men.length}명`}${q.men.some(m=>m.a)?` (갑옷 ${q.men.filter(m=>m.a).length})`:''}`));if(D.danger(G,k)&&s?.type!=='camp')L.push('부락의 공격 범위입니다.');if(D.wild(G,k))L.push('사람이 사는 곳에서 멀어 도적이 나올 수 있습니다.');
+ if(G.piles[k])L.push('떨어진 짐: '+goods(G.piles[k]));return `<h2>${esc(title)}</h2>`+L.map(x=>`<p class="soft">${esc(x)}</p>`).join(''); }
+const goods=o=>ITEMS.filter(i=>o[i]).map(i=>`${NAME[i]} ${o[i]}`).join(', ')||'없음';
+function setupView(){ if(N.role)return lobbyView();return `<h2>전란의 시대, 가장 부유한 상인이 되세요</h2>`+netCard()+`<p>한 기기에서 번갈아 하거나 AI 상인과 겨룰 수도 있습니다.</p>`+setup.map((d,i)=>`<div class="row"><input id="nm${i}" data-n="${i}" value="${esc(d.name)}" maxlength="10" aria-label="${i+1}번 이름" style="flex:1"><select id="ty${i}" data-t="${i}" aria-label="${i+1}번 종류" style="flex:1"><option value="0" ${d.ai===0?'selected':''}>사람</option><option value="1" ${d.ai===1?'selected':''}>AI</option>${i>1?`<option value="2" ${d.ai===2?'selected':''}>비움</option>`:''}</select></div>`).join('')+`<div class="row">${btn('map','다른 지도')}${btn('new','이 지도로 시작',{c:'main'})}</div>`; }
+function tradeView(p){ const s=D.siteAt(G,p.pos),t=G.tiles[p.pos];
+ if(t.pier==='sea'){const n=D.sum(bar);return `<p>아무 아이템 ${t.ratio}개를 내고 <b>${NAME[t.gives]} 1개</b>를 받습니다.</p>`+ITEMS.filter(i=>p.goods[i]).map(i=>`<div class="li"><div>${NAME[i]} <small>보유 ${p.goods[i]}개, 낼 것 ${bar[i]}개</small></div>${btn('b-','−',{v:i,off:!bar[i]})}${btn('b+','+',{v:i,off:bar[i]>=p.goods[i]||n>=t.ratio})}</div>`).join('')+`<div class="row">${btn('barter','교환하기',{c:'main',off:n!==t.ratio})}</div>`}
+ if(!s||s.type==='camp')return `<p class="soft">성이나 마을에 도착해야 거래할 수 있습니다. 지도에서 성이나 마을을 누르면 그곳의 시세를 볼 수 있습니다.</p>`;
+ return `<p class="soft">${esc(own(s.owner))} ${SPEC[s.type].label}. 금화 ${s.gold}, 창고 ${D.sum(s.stock)}/${SPEC[s.type].cap}. 시세는 이동하거나 턴을 마치면 바뀝니다. 이곳에서 만드는 아이템은 사들이지 않습니다</p>`+[...ITEMS].sort((a,b)=>!!(D.sells(s,b)||p.goods[b])-!!(D.sells(s,a)||p.goods[a])).map(i=>{const b=s.stock[i]&&D.sells(s,i)?D.buyPrice(G,p,s,i):null,v=D.sellPrice(G,s,i),can=p.goods[i]&&D.buys(s,i);return `<div class="it"><div><b>${NAME[i]}</b><small>창고 ${s.stock[i]}, 내 짐 ${p.goods[i]}</small><small>${D.sells(s,i)?`살 때 ${b??'-'}, 이곳에서 만듦`:`팔 때 ${v}`}</small></div>${btn('sellall','전부',{v:i,off:!can||s.gold<v})}${btn('sell','팔기',{v:i,off:!can||s.gold<v})}${btn('buy','사기',{v:i,c:'b',off:b===null||p.gold<b||D.load(p)>=D.cap(p)})}${btn('buy5','5개',{v:i,c:'b',off:b===null||p.gold<b||D.load(p)>=D.cap(p)})}</div>`}).join(''); }
+function crewView(p){ const s=D.siteAt(G,p.pos),shop=s&&s.type!=='camp',h=D.hireMax(G,p),L=(t,d,b)=>`<div class="li"><div>${t}<small>${d}</small></div>${b}</div>`;
+ return `<p class="soft">짐: ${goods(p.goods)}<br>용병: ${men(p.mercs)}<br>상인 ${p.traders}명, 마차 ${p.wagons}대, 말 ${p.horse?'있음':'없음'}</p>`
+ +L('용병 고용',shop?`이곳에서 ${h}명까지. 턴을 마칠 때 1명당 1 금화`:'성이나 마을에서 고용합니다',btn('hire','고용',{off:h<1}))
+ +(p.mercs.length?L('용병에게 아이템 주기','1명당 1개를 씁니다',ITEMS.slice(2).filter(i=>p.goods[i]).map(i=>btn('equip',NAME[i],{v:i})).join('')||'<span class="soft">무기 없음</span>')+L('용병 보내기','1명을 내보냅니다',btn('dismiss','보내기')):'')
+ +[['trader','상인','짐 5개를 더 듭니다'],['wagon','마차','짐 20개를 더 싣습니다'],['horse','말','이동력이 2배가 됩니다']].map(([k,t,d])=>L(`${t} ${PRICE[k]} 금화`,d,btn('shop','구입',{v:k,off:!shop||p.gold<PRICE[k]||(k==='horse'&&p.horse)}))).join(''); }
+function buildView(p){ const t=G.tiles[p.pos],o=D.canBuild(G,p),N={road:'도로 놓기',unroad:'도로 없애기',bridge:'다리 놓기',unbridge:'다리 없애기',pier:'부두 짓기',unpier:'부두 없애기'},near=sel&&o.filter(x=>x.k===sel||x.k===p.pos),mine=G.boats.some(b=>b.owner===p.id&&D.nb(p.pos).includes(b.pos));
+ return (t.pier==='river'&&!p.boat?`<div class="li"><div>배 빌리기<small>내리면 배와 넘치는 짐이 이 부두로 돌아옵니다</small></div>${btn('boat','10 금화',{v:'rent',off:p.gold<10})}</div><div class="li"><div>배 사기<small>내린 자리에 배가 남습니다</small></div>${btn('boat','100 금화',{v:'buy',off:p.gold<100})}</div>`:'')
+ +(mine&&!p.boat?`<div class="li"><div>내 배 타기<small>배에 둔 짐도 함께 싣습니다</small></div>${btn('boat','타기',{v:'own'})}</div>`:'')
+ +`<p class="soft">도로는 두 타일이 맞닿은 면에 놓이고, 그 면을 따라 2칸 떨어진 타일까지 1칸으로 갑니다. 강이나 바다 타일의 면에는 놓을 수 없습니다. 지도에서 도착할 타일을 누르세요. 옆의 강을 누르면 다리를 놓을 수 있습니다.</p>`+(near||o.filter(x=>x.k===p.pos)).map(x=>`<div class="li"><div>${N[x.act]}</div>${btn('build',x.cost+' 금화',{v:x.act+'/'+x.k,off:p.gold<x.cost})}</div>`).join(''); }
+function dealView(p){ const O=G.players.filter(x=>x!==p),f=offer;if(!O.some(x=>x.id===f.to))f.to=O[0].id;const q=G.players[f.to],opt=v=>ITEMS.map(i=>`<option value="${i}" ${v===i?'selected':''}>${NAME[i]}</option>`).join(''),n=(k,l)=>`<label>${l}<input id="o-${k}" data-o="${k}" type="number" min="0" inputmode="numeric" value="${f[k]}"></label>`;
+ return `<label>상대<select id="o-to" data-o="to">${O.map(x=>`<option value="${x.id}" ${x.id===f.to?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><p class="soft">${esc(q.name)}: 금화 ${q.gold}, 짐 ${goods(q.goods)}</p><div class="g2"><div><b>내가 줄 것</b><label>아이템<select id="o-gi" data-o="gi">${opt(f.gi)}</select></label>${n('gn','개수')}${n('gg','금화')}</div><div><b>내가 받을 것</b><label>아이템<select id="o-ti" data-o="ti">${opt(f.ti)}</select></label>${n('tn','개수')}${n('tg','금화')}</div></div><div class="row">${btn('deal',q.ai?'AI에게 제안':esc(q.name)+(N.role?' 님에게 제안':' 님이 동의함'),{c:'main'})}</div>`; }
+const claimRow=s=>`<div class="row">${s.type==='camp'?btn('claim','보상 받기',{v:'loot/'+s.id,c:'main'})+btn('claim','내 마을로 만들기',{v:'own/'+s.id}):btn('claim','내 것으로 만들기',{v:'own/'+s.id,c:'main'})+btn('claim','파괴하기',{v:'raze/'+s.id})}</div>`;
+function view(){ if(!G)return setupView();
+ if(G.phase==='over'){const r=[...G.players].sort((a,b)=>b.gold-a.gold),top=r.filter(p=>p.gold===r[0].gold);return `<h2>${own(G.winner)}이 전쟁에서 이겼습니다</h2><p>${top.length>1?'공동 우승: ':'가장 부유한 상인: '}<b>${top.map(p=>esc(p.name)).join(', ')}</b></p>`+r.map(p=>`<div class="li"><div>${esc(p.name)}<small>사망 ${p.deaths}번</small></div><span class="num">${p.gold}</span></div>`).join('')+`<div class="row">${N.role?btn('net-leave','나가기',{c:'main'}):btn('reset','새 게임',{c:'main'})}</div>`}
+ const p=me();
+ if(N.role==='guest'&&N.link&&!play&&!busy&&!online(N.host))return `<h2>방을 연 휴대폰을 기다리고 있습니다</h2><p>그 휴대폰의 화면이 다시 켜지면 이어집니다. 기다리기 어려우면 이 휴대폰이 대신 진행할 수 있습니다.</p><div class="row">${btn('net-host','이 휴대폰에서 이어서 진행')}</div>`;
+ if(show)return `<h2>${G.round-1}라운드 왕국 턴</h2>`+(G.report.length?`<ul>${G.report.map(x=>`<li>${esc(x.t)}</li>`).join('')}</ul>`:'<p>큰 싸움은 없었습니다.</p>')+`<div class="row">${btn('ok','계속',{c:'main'})}</div>`;
+ if(play)return `<h2>${G.round-1}라운드 왕국 턴</h2><p>${esc(play.text||'두 왕국의 병사가 움직입니다.')}</p><div class="row">${btn('fast','빠르게',{off:play.fast})}${btn('skip','건너뛰기')}</div>`;
+ if(busy)return `<h2>${esc(p.name)} 님의 차례</h2><p class="soft">${p.ai?'AI 상인이 움직이고 있습니다.':'용병이 싸우고 있습니다.'}</p>`;
+ if(N.role&&N.as===false&&!mine())return watchView();
+ if(G.phase==='start')return `<h2>${esc(p.name)} 님, 시작할 곳을 고르세요</h2><p class="soft">마지막 차례부터 고릅니다. 붉은 칸은 부락의 공격 범위입니다.</p>${sel?info(sel):''}<div class="row">${btn('start','여기서 시작',{c:'main',off:!sel||!D.canStart(G,sel)})}</div>`;
+ let h=`<h2>${esc(p.name)} 님의 차례</h2><p>금화 <b>${p.gold}</b>, 짐 <b>${D.load(p)}/${D.cap(p)}</b>, 용병 <b>${p.mercs.length}</b>명${p.boat?', 배에 탐':''}</p>`;
+ if(!p.rolled)return h+`<div class="row">${btn('roll','주사위 굴리기',{c:'main'})}</div>`+(sel?info(sel):'');
+ h+=`<div class="row"><span class="dice">${p.dice.map(d=>`<i>${d}</i>`).join('')}</span><span>남은 이동력 <b class="num">${p.ap}</b></span>${btn('end','턴 마치기')}</div>`;
+ if(D.danger(G,p.pos))h+=`<p style="color:#a3160f">부락의 공격 범위 안입니다. 여기서 턴을 마치면 습격당할 수 있습니다.</p>`;
+ if(sel&&tab!=='build'){const d=D.reach(G,p).d[sel];const t=D.siteAt(G,sel),how=D.canAttack(G,p,t);if(t&&claimed===t.id)return h+info(sel)+claimRow(t)+`<div class="row">${btn('back','돌아가기')}</div>`;
+  return h+info(sel)+(how?`<div class="li"><div>공격하기<small>${how===2?'궁수 용병만':'용병이 보드에 나와'} 대신 싸웁니다.${t.owner>=0&&t.owner<2?' 이 왕국과 적이 됩니다':''}</small></div>${btn('attack','공격',{v:t.id})}</div>`:'')+(D.perils(G,p,sel)?`<p style="color:#a3160f">가는 길에 도적이 나올 수 있는 타일이 ${D.perils(G,p,sel)}칸 있습니다.</p>`:'')+`<div class="row">${btn('go',d===undefined?'이동력이 모자라거나 길이 없음':`이동 (이동력 ${d})`,{c:'main',off:d===undefined})}${btn('back','돌아가기')}</div>`}
+ const s=D.siteAt(G,p.pos);
+ if(s&&s.owner!==10+p.id){ if(claimed===s.id||(!s.men.length&&p.mercs.length))h+=claimRow(s);
+  else if(p.mercs.length)h+=`<div class="li"><div>공격하기<small>용병이 보드에 나와 대신 싸웁니다. 수비 ${esc(men(s.men))}${s.owner>=0&&s.owner<2?'. 이 왕국과 적이 됩니다':''}</small></div>${btn('attack',p.hit.includes(s.id)?'이번 턴 완료':'공격',{v:s.id,off:p.hit.includes(s.id)})}</div>` }
+ if(D.piles(G,p).length)h+=`<div class="li"><div>근처의 짐<small>${goods(D.piles(G,p).reduce((a,o)=>(ITEMS.forEach(i=>a[i]+=o[i]),a),D.empty()))}</small></div>${btn('take','줍기',{off:D.load(p)>=D.cap(p)})}</div>`;
+ h+=`<div class="tabs">${[['trade','거래'],['crew','상단'],['build','배·건설'],['deal','상인끼리'],['log','지난 전황']].map(([k,t])=>btn('tab',t,{v:k,c:tab===k?'on':''})).join('')}</div>`;
+ return h+(tab==='trade'?tradeView(p):tab==='crew'?crewView(p):tab==='build'?buildView(p):tab==='deal'?dealView(p):(G.report.map(x=>`<p class="soft">${esc(x.t)}</p>`).join('')||'<p class="soft">아직 왕국 턴이 없었습니다.</p>')); }
+function render(){ if(topo!==world().topo)drawBoard();drawLive();
+ $('round').textContent=G?G.phase==='start'?'준비':`${G.round}라운드`:'';$('news').innerHTML=(N.role==='guest'&&!online(N.host)?(N.link&&N.off?'<p>연결이 끊겨 다시 연결하고 있습니다.</p>':'<p>방을 연 휴대폰의 화면이 꺼져 있어 잠시 멈췄습니다.</p>'):N.off&&N.role?'<p>연결이 끊겨 다시 연결하고 있습니다.</p>':'')+(msg&&!show?`<p>${esc(msg)}</p>`:'')+(G?[G.event&&[G.event.kind==='bad'?'흉년: 식량 5 금화':'풍년: 식량 1 금화',G.event.left],G.fire&&['산불: 근처의 활 값 상승',G.fire.left],G.flood&&['범람: 근처의 식량 값 상승',G.flood.left]].filter(Boolean).map(([t,n])=>`<p style="margin-top:4px">${t} (${n}턴)</p>`).join(''):'');
+ $('who').innerHTML=G?G.players.map((p,i)=>`<span style="--c:var(--p${i})" class="${i===G.turn&&G.phase!=='over'?'on':''}">${esc(p.name)}${N.role&&i===N.seat?'(나)':away(i)?'(끊김)':''} ${p.gold}</span>`).join(''):'';
+ $('undo').hidden=!G;$('undo').disabled=!(N.role==='guest'?N.undo:undo.length)||!mine()||busy||show||N.wait;$('again').hidden=!G&&!N.role;if(!sure)$('again').textContent=N.role?'나가기':'새 게임';
+ const pn=$('panel'),y=pn.scrollTop,f=pn.contains(document.activeElement)&&document.activeElement.id;pn.classList.toggle('wait',N.wait);pn.classList.toggle('mini',!!play);pn.innerHTML=view();pn.scrollTop=y;if(f&&$(f))$(f).focus();save(); }
+function save(){ if(N.role)return;try{G?localStorage.setItem(KEY,JSON.stringify({G,show})):localStorage.removeItem(KEY)}catch{} }
+
+/* 행동 */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function run(){ if(N.role==='guest')return render();if(busy||show&&!N.role)return; while(G&&G.phase!=='over'&&me().ai){ busy=true;const g=G;
+  if(G.phase==='start'){render();await wait(250);if(G!==g)break;D.aiStart(G);push({a:'ai'})}else{render();await wait(350);if(G!==g)break;D.aiTurn(G);push({a:'ai'});render();await wait(500);if(G!==g)break;if(await finish()&&!N.role){busy=false;render();return}} }
+ busy=false;if(G){if(N.role&&mine()&&!me().rolled&&G.phase!=='over')msg='내 차례입니다.';render();if(G.phase==='play')focus(me().pos)}if(!N.doing)pump(); }
+/* 왕국 턴 재생: 이동은 한꺼번에, 싸움은 하나씩 */
+async function replay(F){ const g=G,end=G,view={...end,sites:null};play={text:'',fast:false,stop:false};if(topo!==G.topo)drawBoard();$('panel').innerHTML=viewPanel();$('panel').classList.add('mini');fit();const fights=F.filter(f=>f.fx).length,base=Math.max(220,Math.min(620,7000/(fights||1)));
+ for(const f of F){ if(play.stop||G!==g)break;view.sites=end.sites.map((s,i)=>({...s,owner:f.s[i][0],men:{length:f.s[i][1]},type:f.s[i][2]}));drawLive(view);army(f.q);const x=f.fx;
+  if(x){const [a,b]=[xy(x.from),xy(x.to)];$('fx').innerHTML=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col(x.own)}" stroke-width="5" stroke-linecap="round"/><polygon class="sel" points="${poly(...b)}"/>${x.la?`<text x="${a[0]}" y="${a[1]-14}">−${x.la}</text>`:''}${x.lb?`<text x="${b[0]}" y="${b[1]-14}">−${x.lb}</text>`:''}`;play.text=x.take?`${own(x.own)}이 새 거점을 점령했습니다.`:`${own(x.own)}이 공격합니다.`}else{$('fx').innerHTML='';play.text='두 왕국의 병사가 움직입니다.'}
+  const t=$('panel').querySelector('p');if(t)t.textContent=play.text;const ms=x?base:f.move?330:420;for(let w=0;w<ms&&!play.stop;w+=40)await wait(play.fast?12:40); }
+ $('fx').innerHTML='';play=null; }
+const viewPanel=()=>view();
+/* 용병의 싸움: 보드에 나온 용병을 잠깐 보여 준다 */
+async function skirmish(p,t,r){ busy=true;sel=null;const c=10+p.id,a=xy(p.pos),b=xy(t.pos);render();focus(t.pos);army([...units(),...r.out.map((o,i)=>({id:'m'+i,own:c,pos:p.pos,...o}))]);
+ $('fx').innerHTML=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col(c)}" stroke-width="5" stroke-linecap="round"/><polygon class="sel" points="${poly(...b)}"/>${r.lost[0]?`<text x="${a[0]-(p.pos===t.pos?16:0)}" y="${a[1]-14}">−${r.lost[0]}</text>`:''}${r.lost[1]?`<text x="${b[0]+(p.pos===t.pos?16:0)}" y="${b[1]-14}">−${r.lost[1]}</text>`:''}`;
+ await wait(1100);$('fx').innerHTML='';busy=false;if(hex1(p,t)&&claimed===t.id)sel=t.pos; }
+const hex1=(p,t)=>p.pos!==t.pos;
+async function finish(){ const r=G.round,F=D.endTurn(G),g=G;if(N.role){undo=[];claimed=null;show=false;push({a:'end'})}if(F){undo=[];sel=null;msg='';busy=true;$('undo').disabled=true;save();await replay(F);busy=false;if(G!==g)return false}undo=[];sel=null;msg='';claimed=null;bar=D.empty();if(G.phase!=='over'&&G.round!==r){show=true;return true}return false; }
+const snap=()=>{undo.push(JSON.stringify(G));if(undo.length>60)undo.shift()};
+async function doAct(a,v){ if(a==='ok'&&N.role){show=false;return render()}if(a==='fast'){if(play){play.fast=true;$('panel').querySelector('[data-a=fast]').disabled=true}return}if(a==='skip'){if(play)play.stop=true;return}if(busy)return;
+ if(a==='new'){const d=setup.filter(x=>x.ai!==2).map((x,i)=>({name:x.name.trim()||`상인 ${i+1}`,ai:x.ai===1}));G=D.create(seed,d);topo=-1;undo=[];sel=null;show=false;render();fit();return run()}
+ if(a==='map'){seed=(Math.random()*2**31)|0;topo=-1;render();return fit()}
+ if(a==='reset'){seed=(Math.random()*2**31)|0;G=null;topo=-1;undo=[];sel=null;show=false;render();return fit()}
+ if(a==='ok'){show=false;render();return run()}
+ if(a==='start'){if(D.start(G,sel)){sel=null;if(N.role)return push({a:'start'});render();run()}return}
+ const p=me();if(a==='back'){sel=null;return render()}if(a==='tab'){tab=v;if(v!=='build')sel=null;return render()}
+ if(a==='b+'){bar[v]++;return render()}if(a==='b-'){bar[v]--;return render()}
+ if(a==='end'){const g=G;await finish();if(G!==g)return;render();return N.role?0:run()}
+ snap();msg='';let lucky=false;
+ if(a==='roll')D.roll(G);
+ else if(a==='go'){const m=D.move(G,p,sel);if(m){sel=null;claimed=null;lucky=m.risky;if(m.raid.slain)msg='도적의 습격으로 쓰러졌습니다. 100 금화만 들고 가까운 마을에서 다시 시작합니다.';else if(m.raid.n)msg=`도적의 습격을 ${m.raid.n}번 받았습니다. ${m.raid.lost?`용병 ${m.raid.lost}명이 쓰러졌습니다.`:'모두 무사합니다.'}`;bar=D.empty();if(m.left)msg=`넘치는 짐 ${m.left}개는 배에 남았습니다.`;tab='trade'}}
+ else if(a==='buy'||a==='buy5'){const [n,g]=D.buy(G,p,v,a==='buy'?1:5);msg=`${NAME[v]} ${n}개를 ${g} 금화에 샀습니다.`}
+ else if(a==='sell'||a==='sellall'){const [n,g]=D.sell(G,p,v,a==='sell'?1:999);msg=`${NAME[v]} ${n}개를 ${g} 금화에 팔았습니다.`}
+ else if(a==='barter'){const g=NAME[G.tiles[p.pos].gives];if(D.barter(G,p,bar))msg=`${g} 1개를 받았습니다.`;bar=D.empty()}
+ else if(a==='hire')D.hire(G,p);else if(a==='equip')D.equip(p,v);else if(a==='dismiss')D.dismiss(p);else if(a==='shop')D.shop(G,p,v);else if(a==='boat'){if(D.board(G,p,v))msg='배에 탔습니다. 강 타일을 눌러 이동하세요.';tab='trade';sel=null}
+ else if(a==='take')msg=`짐 ${D.take(G,p)}개를 주웠습니다.`;
+ else if(a==='build'){const [x,k]=v.split('/');D.construct(G,p,x,k);topo=-1}
+ else if(a==='attack'){const t=G.sites[+v],r=D.attack(G,p,t);undo=[];if(r){msg=`용병 ${r.lost[0]}명을 잃고 수비 ${r.lost[1]}명을 쓰러뜨렸습니다.`;if(r.won)claimed=t.id;push({a,v,ui:{msg,claimed}});save();await skirmish(p,t,r);if(G.players[p.id]!==p)return}}
+ else if(a==='claim'){const [how,id]=v.split('/'),g=D.claim(G,p,how,G.sites[+id]);claimed=null;msg=how==='loot'?`금화 ${g}개와 아이템을 얻었습니다.`:how==='own'?'내 마을이나 성이 되었습니다.':'파괴했습니다.';if(G.phase==='over')undo=[]}
+ else if(a==='deal'){const f=offer,q=G.players[f.to],cp=()=>JSON.parse(JSON.stringify(G)),give={gold:f.gg,item:f.gi,n:f.gn},get={gold:f.tg,item:f.ti,n:f.tn},val=x=>x.gold+2*x.n;
+  if(!val(give)&&!val(get))msg='주고받을 것을 적어 주세요.';else if(q.ai&&val(give)<val(get)*1.1)msg=`${q.name} 님이 거절했습니다.`;else if(N.role&&!q.ai){undo.pop();const c=cp();if(away(q.id))msg=`${q.name} 님의 연결이 끊겨 제안하지 못했습니다.`;else if(!D.trade(c,c.players[p.id],c.players[q.id],give,get))msg='금화나 아이템, 짐칸이 모자랍니다.';else{N.ask={from:p.id,to:q.id,give,get};msg=`${q.name} 님의 대답을 기다립니다.`}}else msg=D.trade(G,p,q,give,get)?'거래했습니다.':'금화나 아이템, 짐칸이 모자랍니다.'}
+ if(a==='roll'||a==='attack'||a==='claim'||lucky)undo=[]; // 운이 걸린 행동은 되돌릴 수 없음
+ if(a!=='attack')push({a,ui:{msg,claimed}});render(); }
+$('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v)});
+$('panel').addEventListener('input',e=>{const d=e.target.dataset;if(e.target.id==='nick')N.nick=e.target.value.slice(0,10);if(d.n!==undefined)setup[d.n].name=e.target.value;if(d.t!==undefined)setup[d.t].ai=+e.target.value;if(d.o)offer[d.o]=/^[gt]i$/.test(d.o)?e.target.value:Math.max(0,Math.floor(+e.target.value)||0)});
+$('panel').addEventListener('change',e=>{if(e.target.dataset.o==='to')render()});
+$('undo').onclick=()=>{if(busy||show)return;if(N.role)return act('undo');if(!undo.length)return;undoOne();render()};
+$('help').onclick=()=>$('rules').showModal();$('close').onclick=()=>$('rules').close();
+$('again').onclick=e=>{if(!sure){sure=1;e.target.textContent=N.role?'정말 나가기?':'정말 새로?';setTimeout(()=>{sure=0;$('again').textContent=N.role?'나가기':'새 게임'},2500);return}sure=0;if(N.role)return leave();e.target.textContent='새 게임';busy=false;act('reset')};
+$('zin').onclick=()=>zoom(1.3);$('zout').onclick=()=>zoom(.77);$('zme').onclick=()=>{const k=G?.phase==='play'?me().pos:null;k?focus(k,1.6):fit()};
+function boot(d){ if(!d?.G)try{d=JSON.parse(localStorage.getItem(KEY))}catch{}if(d?.G?.v===2){G=D.upgrade(d.G);show=!!d.show}render();fit();if(G)run(); }
+const ro=new ResizeObserver(()=>fit());ro.observe($('wrap'));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({G,show}));hot?.ready?hot.ready(boot):boot(hot?.data);
+connect();
+window.__t={act,tap,N,get G(){return G},get busy(){return busy},get show(){return show}};
+}
+</script></body></html>
