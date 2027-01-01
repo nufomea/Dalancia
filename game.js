@@ -1,7 +1,7 @@
 // 달란시아 규칙 엔진. 화면과 분리되어 있어 node에서도 돌릴 수 있다.
 const D = (() => {
-const ITEMS = ['wheat','potato','sword','bow','shield','armor'];
-const NAME = {wheat:'밀',potato:'감자',sword:'검',bow:'활',shield:'방패',armor:'갑옷'};
+const ITEMS = ['wheat','potato','sword','bow','shield','armor','horse'];
+const NAME = {wheat:'밀',potato:'감자',sword:'검',bow:'활',shield:'방패',armor:'갑옷',horse:'군마'};
 const CLASS = {sword:'검사',bow:'궁수',shield:'방패병',catapult:'투석기'};
 const BEATS = {shield:'bow',bow:'sword',sword:'shield'};
 const DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
@@ -12,7 +12,7 @@ const SPEC = {
 };
 const PRICE = {road:10,bridge:20,pier:30,horse:40,wagon:60,trader:15,rent:10,boat:100};
 // 조절하기 쉽게 모아 둔 값. size 아래는 사용자가 아직 정하지 않은 임시 값
-const TEMP = {speed:4,fights:1,stack:10,campRange:2,startStock:{castle:25,village:30},startTax:4,
+const TEMP = {speed:4,ride:6,fights:1,stack:10,campRange:2,startStock:{castle:25,village:30},startTax:4,
   harvest:{chance:.1,len:3},fire:{chance:.1,len:3,near:2},flood:{chance:.1,len:3,near:2,
   size:2},campGuard:3,catapults:3,catapultCost:20,reserve:100,detour:6,bandit:{near:2,chance:.1,hurt:.1},food:{normal:10,bad:20,good:5},levy:{village:4,castle:8},lootGold:[20,50],lootItems:10};
 
@@ -76,6 +76,7 @@ function build(G,land){
     G.sites.push({id:G.sites.length,type,pos:k,owner:-1,men:Array.from({length:SPEC[type].base},()=>({})),stock:empty(),gold:SPEC[type].tax*TEMP.startTax,kinds:type==='camp'?[]:shuffle(G,ITEMS).slice(0,type==='castle'?2:1)}); n--; } return !n; };
   if(!place('castle',5,k=>G.sites.every(s=>hex(s.pos,k)>=6))) return false;
   if(!place('village',10,k=>G.sites.every(s=>hex(s.pos,k)>=2))) return false;
+  if(!G.sites.some(s=>s.kinds.includes('horse'))) return false; // 군마를 만드는 곳이 한 곳은 있어야 한다
   if(!place('camp',3,k=>G.sites.every(s=>hex(s.pos,k)>=2))) return false;
   for(const s of G.sites) for(const i of s.kinds) s.stock[i]=TEMP.startStock[s.type];
   G.sites.forEach(s=>T[s.pos].site=s.id);
@@ -88,7 +89,7 @@ function build(G,land){
   for(let i=0;i<4;i++){ const own=i%2, home=C.filter(c=>c.owner===own), far=v=>Math.min(...home.map(c=>hex(c.pos,v.pos))); G.sites.filter(s=>s.type==='village'&&s.owner<0).sort((a,b)=>far(a)-far(b))[0].owner=own; }
   const piers=apart(shuffle(G,land).filter(k=>T[k].t==='plain'&&T[k].site===undefined&&nb(k).some(x=>T[x]?.t==='river')),6); if(piers.length<6) return false; piers.forEach(k=>T[k].pier='river');
   const sea=apart(shuffle(G,coast).filter(k=>T[k].t==='plain'&&T[k].site===undefined&&!T[k].pier),6); if(sea.length<6) return false;
-  sea.forEach((k,i)=>{ T[k].pier='sea'; T[k].gives=ITEMS[i]; T[k].ratio=2+ri(G,2); });
+  sea.forEach((k,i)=>{ T[k].pier='sea'; T[k].gives=ITEMS[i]; /* 군마는 성과 마을에서만 난다 */ T[k].ratio=2+ri(G,2); });
   G.roads={};
   G.topo++;
   return true;
@@ -142,12 +143,14 @@ function barter(G,p,give){ const t=G.tiles[p.pos]; if(t.pier!=='sea'||sum(give)!
 
 /* ---------- 상단 ---------- */
 const people=p=>1+p.mercs.length+p.traders;
-function shop(G,p,what){ const s=siteAt(G,p.pos); if(!s||s.type==='camp'||p.gold<PRICE[what]) return false; if(what==='horse'){ if(p.horse) return false; p.horse=1; p.ap+=p.rolled?p.roll:0; } else if(what==='wagon') p.wagons++; else p.traders++; p.gold-=PRICE[what]; return true; }
+// 탈 말은 군마를 만드는 성과 마을에서, 창고의 군마 1필로 산다
+const stable=(G,p)=>{ const s=siteAt(G,p.pos); return !!s&&!s.dead&&sells(s,'horse')&&s.stock.horse>0; };
+function shop(G,p,what){ const s=siteAt(G,p.pos); if(!s||s.type==='camp'||p.gold<PRICE[what]) return false; if(what==='horse'){ if(p.horse||!stable(G,p)) return false; s.stock.horse--; p.horse=1; p.ap+=p.rolled?p.roll:0; } else if(what==='wagon') p.wagons++; else p.traders++; p.gold-=PRICE[what]; return true; }
 function hireMax(G,p){ const s=siteAt(G,p.pos); if(!s||s.type==='camp') return 0; const S=SPEC[s.type],a=Math.max(0,s.men.length-S.half);
   return a || Math.min(s.men.length,S.guard-(s.lent||0),Math.floor(s.stock.wheat/2)+Math.floor(s.stock.potato/2)); }
-function hire(G,p){ if(hireMax(G,p)<1) return false; const s=siteAt(G,p.pos),S=SPEC[s.type],refill=s.men.length<=S.half; s.men.sort((a,b)=>(a.c?1:0)+(a.a?1:0)-(b.c?1:0)-(b.a?1:0)); p.mercs.push(s.men.shift());
+function hire(G,p){ if(hireMax(G,p)<1) return false; const s=siteAt(G,p.pos),S=SPEC[s.type],refill=s.men.length<=S.half; s.men.sort((a,b)=>(a.c?1:0)+(a.a?1:0)+(a.h?1:0)-(b.c?1:0)-(b.a?1:0)-(b.h?1:0)); p.mercs.push(s.men.shift());
   if(refill){ const f=s.stock.wheat>1?'wheat':'potato'; s.stock[f]-=2; s.men.push({}); s.lent=(s.lent||0)+1; } return true; }
-function equip(p,i){ if(p.goods[i]<1) return false; const m=p.mercs.find(m=>i==='armor'?!m.a:!m.c); if(!m) return false; p.goods[i]--; if(i==='armor') m.a=1; else m.c=i; return true; }
+function equip(p,i){ if(!['sword','bow','shield','armor'].includes(i)||p.goods[i]<1) return false; const m=p.mercs.find(m=>i==='armor'?!m.a:!m.c); if(!m) return false; p.goods[i]--; if(i==='armor') m.a=1; else m.c=i; return true; }
 function dismiss(p){ return !!p.mercs.pop(); }
 
 /* ---------- 전투 ---------- */
@@ -234,8 +237,8 @@ function pay(G,p){ const n=Math.max(0,p.mercs.length-p.gold); p.mercs.splice(0,n
 
 // 왕국과 성이 밖에서 식량 1개를 사들이는 값
 const foodCost=G=>TEMP.food[G.event?.kind]??TEMP.food.normal;
-// 가진 무기와 갑옷으로 병사를 강화한다
-function gear(G,s){for(const m of s.men){ if(!m.c){ const w=['sword','bow','shield'].filter(i=>s.stock[i]); if(w.length){ m.c=pick(G,w); s.stock[m.c]--; } } if(!m.a&&s.stock.armor){ m.a=1; s.stock.armor--; } } }
+// 가진 무기와 갑옷, 군마로 병사를 강화한다
+function gear(G,s){for(const m of s.men){ if(!m.c){ const w=['sword','bow','shield'].filter(i=>s.stock[i]); if(w.length){ m.c=pick(G,w); s.stock[m.c]--; } } if(!m.a&&s.stock.armor){ m.a=1; s.stock.armor--; } if(!m.h&&s.stock.horse){ m.h=1; s.stock.horse--; } } }
 
 function kingdom(G){
   const field=[0,0],R=G.report=(G.notes||[]).splice(0),say=(k,t,pos)=>R.push({k,t,pos}), kn=['파란 왕국','빨간 왕국'], live=()=>G.sites.filter(s=>!s.dead);
@@ -264,11 +267,11 @@ function kingdom(G){
     G.want[own]=0; if(g) say('levy',`${kn[own]}이 남은 왕국 세금 ${g} 금화를 ${to.size}곳에 나눠 주었습니다.`,[...to][0].pos); }
   const stay=new Set(); for(const s of live()) if(s.type==='castle') rush(G,s,stay,say,nm);
   for(const s of live()){ const S=SPEC[s.type];
-    if(s.owner===0||s.owner===1){ let go=s.men.length-S.guard; for(const m of shuffle(G,s.men).sort((a,b)=>(stay.has(a)-stay.has(b)))){ if(go<=0) break; // 병과마다 10명까지 무리를 지어 출격
-      let q=G.squads.find(q=>q.own===s.owner&&q.pos===s.pos&&q.c===(m.c||'')); if(q&&q.men.length>=TEMP.stack) continue;
-      if(!q) G.squads.push(q={id:G.uid++,own:s.owner,c:m.c||'',pos:s.pos,men:[]}); q.men.push(m); s.men.splice(s.men.indexOf(m),1); go--; } }
+    if(s.owner===0||s.owner===1){ let go=s.men.length-S.guard; for(const m of shuffle(G,s.men).sort((a,b)=>stay.has(a)-stay.has(b)||!!b.h-!!a.h)){ if(go<=0) break; // 말을 탄 병사가 먼저, 탄 병사끼리만. 병과마다 10명까지 무리를 지어 출격
+      let q=G.squads.find(q=>q.own===s.owner&&q.pos===s.pos&&q.c===(m.c||'')&&!!q.h===!!m.h); if(q&&q.men.length>=TEMP.stack) continue;
+      if(!q) G.squads.push(q={id:G.uid++,own:s.owner,c:m.c||'',h:m.h?1:0,pos:s.pos,men:[]}); q.men.push(m); s.men.splice(s.men.indexOf(m),1); go--; } }
   }
-  const frames=[],shot=(fx,pos)=>frames.push({fx,q:G.squads.filter(q=>q.men.length).map(q=>({id:q.id,own:q.own,c:q.c,n:q.men.length,a:q.men.filter(m=>m.a).length,pos:pos?.[q.id]||q.pos})),s:G.sites.map(s=>[s.owner,s.men.length,s.type])});
+  const frames=[],shot=(fx,pos)=>frames.push({fx,q:G.squads.filter(q=>q.men.length).map(q=>({id:q.id,own:q.own,c:q.c,h:q.h,n:q.men.length,a:q.men.filter(m=>m.a).length,pos:pos?.[q.id]||q.pos})),s:G.sites.map(s=>[s.owner,s.men.length,s.type])});
   shot();
   // 왕국은 자기를 먼저 공격한 부락과만 싸운다
   const done=new Set(), pair=(a,b)=>Math.min(a.id,b.id)+'/'+Math.max(a.id,b.id); // 맞닿은 무리끼리는 한 번만 싸운다
@@ -281,27 +284,27 @@ function kingdom(G){
     for(const e of G.squads) if(versus(q,e)) see(e.pos);
     for(const p of G.players) if(p.foe[q.own]&&!p.boat) see(p.pos);
     return b&&way(G,q.pos,b,r); };
-  const mate=(q,k)=>G.squads.find(o=>o!==q&&o.own===q.own&&o.c===q.c&&o.men.length&&o.pos===k), fits=(q,k)=>{ const o=mate(q,k); if(siteAt(G,k)?.type==='camp') return false; return !o||o.men.length+q.men.length<=TEMP.stack; };
+  const mate=(q,k)=>G.squads.find(o=>o!==q&&o.own===q.own&&o.c===q.c&&!!o.h===!!q.h&&o.men.length&&o.pos===k), fits=(q,k)=>{ const o=mate(q,k); if(siteAt(G,k)?.type==='camp') return false; return !o||o.men.length+q.men.length<=TEMP.stack; };
   const enter=(q,k)=>{ q.pos=k; const o=mate(q,k); if(o){ o.men.push(...q.men); q.men=[]; } };
   // 1단계: 모두 적 바로 앞까지 이동
   const trail={}, plans=[[],[]];
   const raise=(q,act,cost,pos)=>{ if(G.coffer[q.own]<cost){ if(act==='bridge') G.want[q.own]=cost; return false; } G.coffer[q.own]-=cost; G.topo++; say('build',`${kn[q.own]}의 병사들이 왕국 세금 ${cost} 금화로 ${act==='bridge'?'다리를':'도로를'} 놓았습니다.`,pos); return true; };
   for(const q of shuffle(G,G.squads)){ if(q.own===2||!q.men.length) continue; let w,at,stuck; const shovel=q.c!=='catapult';
-    for(const busy of [null,k=>k!==q.pos&&!fits(q,k)]){ w=aim(q,busy); at=0; stuck=false; if(!w) break; let ap=TEMP.speed; const aimed=foeAt(q,w.at(-1)), shy=ranged(q.c)&&aimed&&(q.c==='catapult'||aimed.e.length||aimed.p||aimed.s?.men.length);
+    for(const busy of [null,k=>k!==q.pos&&!fits(q,k)]){ w=aim(q,busy); at=0; stuck=false; if(!w) break; let ap=pace(q); const aimed=foeAt(q,w.at(-1)), shy=ranged(q.c)&&aimed&&(q.c==='catapult'||aimed.e.length||aimed.p||aimed.s?.men.length);
       for(let i=1;i<w.length;i++){ if(foeAt(q,w[i])||shy&&(hex(w[i-1],w.at(-1))===1||hex(w[i-1],w.at(-1))===2&&sight(G,w[i-1],w.at(-1)))) break;
         if(!open(G,w[i])){ if(at!==i-1||!shovel||!raise(q,'bridge',PRICE.bridge,w[i])) break; G.tiles[w[i]].bridge=1; }
         if(shovel&&at===i-1&&i+1<w.length&&G.tiles[w[i]].t==='mount') plans[q.own].push([w[i-1],w[i+1],q]);
         ap-=links(G,w[i-1]).find(x=>x[0]===w[i])[1]; if(ap<0) break; if(fits(q,w[i])) at=i; else if(!at) stuck=true; }
       if(at||!stuck) break; } // 아군에 막혀 꼼짝 못 하면 돌아가는 길을 찾는다
     if(!w) continue;
-    trail[q.id]={w:w.slice(0,at+1),q:{id:q.id,own:q.own,c:q.c,n:q.men.length,a:q.men.filter(m=>m.a).length}}; if(at) enter(q,w[at]); }
+    trail[q.id]={w:w.slice(0,at+1),q:{id:q.id,own:q.own,c:q.c,h:q.h,n:q.men.length,a:q.men.filter(m=>m.a).length}}; if(at) enter(q,w[at]); }
   // 도로는 다리를 모두 놓고도 금화가 남을 때 놓는다. 자기 성과 마을을 잇는 길을 먼저, 그다음 병사가 지나는 산 옆
   for(const own of [0,1]){ const rich=()=>G.coffer[own]>=PRICE.road+(G.want[own]||0), lay=(a,b)=>{ const j=jumps(a).find(j=>j.k===b); if(!j||G.roads[j.e]||!roadOk(G,j)||foe(j.a)||foe(j.b)) return false; if(!raise({own},'road',PRICE.road,a)) return false; G.roads[j.e]=1; return true; }, foe=k=>G.squads.some(e=>e.own!==own&&e.men.length&&e.pos===k);
     while(rich()){ const j=supply(G,own,k=>foe(k)); if(!j||!lay(j[0],j[1])) break; }
     for(const [a,b,q] of plans[own]) if(rich()&&q.men.length) lay(a,b); }
   // 부락의 병사도 함께 움직인다
   const raids=live().filter(s=>s.type==='camp').flatMap(c=>sally(G,c,trail));
-  for(const q of G.squads) if(q.men.length&&!trail[q.id]) trail[q.id]={w:[q.pos],q:{id:q.id,own:q.own,c:q.c,n:q.men.length,a:q.men.filter(m=>m.a).length}};
+  for(const q of G.squads) if(q.men.length&&!trail[q.id]) trail[q.id]={w:[q.pos],q:{id:q.id,own:q.own,c:q.c,h:q.h,n:q.men.length,a:q.men.filter(m=>m.a).length}};
   const len=Math.max(0,...Object.values(trail).map(t=>t.w.length)); for(let i=1;i<len;i++) frames.push({move:1,q:Object.values(trail).map(t=>({...t.q,pos:t.w[Math.min(i,t.w.length-1)]})),s:G.sites.map(s=>[s.owner,s.men.length,s.type])});
   // 2단계: 맞닿은 적과 한 번씩 싸우고, 이기면 그 타일로 들어감. 궁수와 투석기는 한 칸 떨어진 적도 공격
   for(const act of shuffle(G,[...G.squads.filter(q=>q.own<2).map(q=>({q})),...raids])){ const q=act.q; if(G.phase==='over') break; if(!q.men.length) continue;
@@ -336,7 +339,8 @@ function paved(G,from,to,blocked){ const d={[from]:0}, prev={}, B=[[from]];
   for(let i=1;i<w.length;i++){ const j=jumps(w[i-1]).find(j=>j.k===w[i]); if(j&&!G.roads[j.e]) return [w[i-1],w[i]]; } return null; }
 
 // 점령당할 것 같은 성: 이번 턴에 닿을 수 있는 적이 수비병보다 많거나 상성에서 앞설 때
-function threat(G,s){ const near=dist(G,s.pos,TEMP.speed+1,'walk').d, E=G.squads.filter(q=>q.own<2&&q.own!==s.owner&&q.pos in near).flatMap(q=>q.men); if(!E.length) return null;
+const pace=q=>q.h?TEMP.ride:TEMP.speed; // 무리 모두가 말을 탔으면 6
+function threat(G,s){ const near=dist(G,s.pos,TEMP.ride+1,'walk').d, E=G.squads.filter(q=>q.own<2&&q.own!==s.owner&&near[q.pos]<=pace(q)+1).flatMap(q=>q.men); if(!E.length) return null;
   const edgeOf=(A,B)=>A.reduce((n,a)=>n+B.filter(b=>armed(a)&&BEATS[a.c]===b.c).length,0);
   return E.length>Math.min(s.men.length,SPEC[s.type].guard)||edgeOf(E,s.men)>edgeOf(s.men,E)?E:null; }
 // 긴급 구매: 10 금화에 필요한 아이템 1개. 식량은 흉년 20, 풍년 5 금화. 금화가 있고 쓸 곳이 있는 한 계속 산다
@@ -378,7 +382,7 @@ function events(G,say){
   const water=[...new Set(land.flatMap(k=>T[k].t==='river'?[k]:nb(k).filter(m=>!T[m])))];
   begin('flood',water,c=>water.filter(k=>hex(k,c)<=TEMP.flood.size),n=>`물이 범람했습니다. 근처 ${n}곳은 식량을 만들지 못하고 식량 값이 한 단계 오릅니다.`);
 }
-const upgrade=G=>{ G.fire??=null; G.flood??=null; G.angry??=[[],[]]; G.coffer??=[0,0]; G.want??=[0,0]; for(const o of [0,1]){ let n=TEMP.catapults; for(const q of G.squads) if(q.own===o&&q.c==='catapult'){ q.men.length=Math.min(q.men.length,n); n-=q.men.length; } } G.squads=G.squads.filter(q=>q.men.length); for(const o of [...G.sites.map(s=>s.stock),...G.players.map(p=>p.goods),...Object.values(G.piles),...G.boats.map(b=>b.goods)]) delete o.catapult; for(const m of [...G.sites.flatMap(s=>s.men),...G.players.flatMap(p=>p.mercs)]) if(m.c==='catapult') delete m.c; for(const p of G.players) if(p.quote&&'id' in p.quote) p.quote=null; else p.quote??=null; return G; }; // 이전 판에서 저장한 게임
+const upgrade=G=>{ G.fire??=null; G.flood??=null; G.angry??=[[],[]]; G.coffer??=[0,0]; G.want??=[0,0]; for(const o of [0,1]){ let n=TEMP.catapults; for(const q of G.squads) if(q.own===o&&q.c==='catapult'){ q.men.length=Math.min(q.men.length,n); n-=q.men.length; } } G.squads=G.squads.filter(q=>q.men.length); for(const o of [...G.sites.map(s=>s.stock),...G.players.map(p=>p.goods),...Object.values(G.piles),...G.boats.map(b=>b.goods)]) { delete o.catapult; o.horse??=0; } for(const m of [...G.sites.flatMap(s=>s.men),...G.players.flatMap(p=>p.mercs)]) if(m.c==='catapult') delete m.c; for(const p of G.players) if(p.quote&&'id' in p.quote) p.quote=null; else p.quote??=null; return G; }; // 이전 판에서 저장한 게임
 
 /* ---------- AI 상인: 한 번 움직일 때마다 이익이 가장 큰 거래를 고른다 ---------- */
 function aiStart(G){ const S=G.sites.filter(s=>s.type!=='camp'); let b=[-1e9]; for(const s of S){ if(G.players.some(p=>p.pos===s.pos)) continue; const v=S.filter(o=>hex(o.pos,s.pos)<=5).length-(danger(G,s.pos)?3:0)+rnd(G); if(v>b[0]) b=[v,s.pos]; } start(G,b[1]); }
@@ -408,10 +412,10 @@ function aiTurn(G,onStep){ const p=G.players[G.turn]; roll(G); const S=()=>G.sit
       if(o.how==='land') continue; there=true; }
     if(!there) continue;
     if(b.go==='buy'){ const n=Math.min(b.n,Math.floor(p.gold/Math.max(1,buyPrice(G,p,b.to,b.i)))); if(!buy(G,p,b.i,n,b.to.id)[0]) break; } else { const g=p.gold; held.forEach(i=>sell(G,p,i,99,b.to.id)); if(p.gold===g) break; }
-    if(siteAt(G,p.pos)&&p.gold>=150&&p.wagons<2) shop(G,p,'wagon'); else if(siteAt(G,p.pos)&&p.gold>=120&&!p.horse) shop(G,p,'horse');
+    if(p.gold>=80&&!p.horse&&stable(G,p)) shop(G,p,'horse'); else if(siteAt(G,p.pos)&&p.gold>=150&&p.wagons<2) shop(G,p,'wagon');
   }
   if(!p.boat&&danger(G,p.pos)){ const r=reach(G,p); const k=Object.keys(r.d).filter(k=>!danger(G,k)).sort((a,b)=>r.d[a]-r.d[b])[0]; if(k&&k!==p.pos) move(G,p,k); }
 }
-return {docks,shopAt,swift,ends,jumps,links,ITEMS,NAME,CLASS,SPEC,PRICE,TEMP,DIRS,K,P,nb,hex,edge,sum,empty,rnd,create,canStart,start,roll,reach,move,endTurn,siteAt,unit,buyPrice,sellPrice,cap,load,buy,sell,barter,people,shop,hireMax,hire,equip,dismiss,attack,canAttack,wild,perils,route,claim,board,piles,take,canBuild,construct,trade,danger,aiStart,aiTurn,dist,hit,upgrade,kill,threat,sells,buys,battle,sight,rush,foodCost,chance};
+return {stable,pace,docks,shopAt,swift,ends,jumps,links,ITEMS,NAME,CLASS,SPEC,PRICE,TEMP,DIRS,K,P,nb,hex,edge,sum,empty,rnd,create,canStart,start,roll,reach,move,endTurn,siteAt,unit,buyPrice,sellPrice,cap,load,buy,sell,barter,people,shop,hireMax,hire,equip,dismiss,attack,canAttack,wild,perils,route,claim,board,piles,take,canBuild,construct,trade,danger,aiStart,aiTurn,dist,hit,upgrade,kill,threat,sells,buys,battle,sight,rush,foodCost,chance};
 })();
 if (typeof module!=='undefined') module.exports=D;
