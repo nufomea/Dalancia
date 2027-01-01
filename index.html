@@ -45,8 +45,8 @@ dialog{border:0;border-radius:16px;padding:20px;width:min(560px,calc(100% - 32px
 <main id="game"><div id="wrap"><svg id="map" tabindex="0" role="application" aria-label="게임 지도"><g id="view"><g id="board"></g><g id="live"></g><g id="army"></g><g id="fx"></g></g></svg><div id="news" aria-live="polite"></div><div id="zoom"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="zme" aria-label="내 말 보기">◎</button></div></div><section id="panel" aria-label="조작판"></section></main>
 <dialog id="rules"><h2>규칙 요약</h2>
 <p>두 왕국 중 하나가 성을 모두 잃으면 끝나고, 그때 금화가 가장 많은 상인이 이깁니다. 남은 상품은 세지 않습니다.</p>
-<ul><li>주사위 2개의 합이 이동력입니다. 평지 1, 산 2, 강은 배를 타면 1이고, 걸어서는 다리로만 건넙니다.</li>
-<li>왕국마다 성 2개와 가까운 마을 2개를 갖고, 나머지는 중립으로 시작합니다. 시작 재고는 성이 종류마다 25개, 마을이 30개이고 세금은 4턴분입니다. 왕국 병사는 한 턴에 이동력 3만큼 움직입니다.</li>
+<ul><li>육면체 주사위 1개의 눈이 이동력입니다. 말이나 배를 타면 2배가 되고, 둘이 겹쳐도 2배입니다. 평지 1, 산 2, 강은 배를 타면 1이고, 걸어서는 다리로만 건넙니다.</li>
+<li>왕국마다 성 2개와 가까운 마을 2개를 갖고, 나머지는 중립으로 시작합니다. 시작 재고는 성이 종류마다 25개, 마을이 30개이고 세금은 4턴분입니다. 왕국 병사는 한 턴에 이동력 4만큼 움직입니다.</li>
 <li>시세는 그곳의 창고에 적으면 5, 보통이면 3, 많으면 1 금화입니다. 적은 곳에 팔아야 이익입니다. 거래하는 동안 시세는 그대로이고, 이동하거나 턴을 마치면 바뀝니다. 성과 마을은 만드는 아이템만 팔고, 그 아이템은 사들이지 않습니다.</li>
 <li>붉은 칸은 부락의 공격 범위입니다. 부락은 검은 병사를 내보내 범위 안의 모든 무리를 공격합니다. 공격받은 왕국은 그 부락을 쳐서 점령합니다.</li>
 <li>사망하면 100 금화만 들고, 쓰러진 곳에서 가장 가까운 마을에서 다시 시작합니다.</li>
@@ -57,6 +57,7 @@ dialog{border:0;border-radius:16px;padding:20px;width:min(560px,calc(100% - 32px
 <li>왕국 턴은 생산, 세금, 보충과 긴급 구매, 출격, 이동, 전투, 이벤트 순서입니다. 부락의 병사도 함께 움직이고 싸웁니다. 맞닿은 무리는 한 번만 싸웁니다.</li>
 <li>병사는 병과끼리 최대 10명씩 무리를 짓습니다. 방패에 적힌 수가 인원이고, 금색 테두리는 갑옷이 있다는 뜻입니다.</li>
 <li>처음에는 도로와 다리가 없습니다. 왕국의 병사는 길이 강에 막혔거나 6칸 넘게 돌아가야 하면 왕국 세금으로 다리(20 금화)를 놓습니다. 그러고도 금화가 남으면 도로(10 금화)를 놓아 자기 성과 마을을 잇고, 산을 지날 때는 산 옆에도 놓습니다. 플레이어도 같은 값에 다리와 도로를 놓을 수 있습니다.</li>
+<li>배를 타면 강에 맞닿은 성과 마을에서 내리지 않고 거래합니다. 짐은 100개까지 싣지만, 내릴 때는 상단이 들 수 있는 만큼만 가져갑니다.</li>
 <li>도로는 타일 사이의 면을 따라 놓이며, 2칸 떨어진 타일까지 1칸으로 갑니다. 산이어도 이동력 1이면 되지만, 강이나 바다 타일의 면에는 놓을 수 없습니다.</li>
 <li>성, 마을, 부락이 2칸 안에 없는 땅을 지날 때마다 10% 확률로 도적의 습격을 받습니다. 습격을 받으면 용병이 없을 때는 10% 확률로 쓰러지고, 용병이 있으면 10% 확률로 용병 한 명이 대신 쓰러집니다.</li>
 <li>용병이 있으면 맞닿은 성, 마을, 부락을 공격할 수 있습니다. 용병이 보드에 나와 대신 싸우므로 내가 쓰러지지는 않습니다. 궁수 용병은 한 칸 떨어진 곳도 공격합니다.</li>
@@ -245,17 +246,20 @@ function info(k){ const t=G.tiles[k],s=D.siteAt(G,k),L=[];let title=TN[t.t];
  if(G.piles[k])L.push('떨어진 짐: '+goods(G.piles[k]));return `<h2>${esc(title)}</h2>`+L.map(x=>`<p class="soft">${esc(x)}</p>`).join(''); }
 const goods=o=>ITEMS.filter(i=>o[i]).map(i=>`${NAME[i]} ${o[i]}`).join(', ')||'없음';
 function setupView(){ if(N.role)return lobbyView();return `<h2>전란의 시대, 가장 부유한 상인이 되세요</h2>`+netCard()+`<p>한 기기에서 번갈아 하거나 AI 상인과 겨룰 수도 있습니다.</p>`+setup.map((d,i)=>`<div class="row"><input id="nm${i}" data-n="${i}" value="${esc(d.name)}" maxlength="10" aria-label="${i+1}번 이름" style="flex:1"><select id="ty${i}" data-t="${i}" aria-label="${i+1}번 종류" style="flex:1"><option value="0" ${d.ai===0?'selected':''}>사람</option><option value="1" ${d.ai===1?'selected':''}>AI</option>${i>1?`<option value="2" ${d.ai===2?'selected':''}>비움</option>`:''}</select></div>`).join('')+`<div class="row">${btn('map','다른 지도')}${btn('new','이 지도로 시작',{c:'main'})}</div>`; }
-function tradeView(p){ const s=D.siteAt(G,p.pos),t=G.tiles[p.pos];
+function tradeView(p){ const t=G.tiles[p.pos];
+ if(p.boat&&t.t==='river'){const a=D.docks(G,p);return a.length?a.map(s=>`<p><b>${esc(own(s.owner))} ${SPEC[s.type].label}</b>에 배를 대고 거래합니다.</p>`+stall(p,s,'/'+s.id)).join(''):'<p class="soft">강에 맞닿은 성이나 마을 옆에 가면 내리지 않고 거래할 수 있습니다.</p>'}
+ const s=D.siteAt(G,p.pos);
  if(t.pier==='sea'){const n=D.sum(bar);return `<p>아무 아이템 ${t.ratio}개를 내고 <b>${NAME[t.gives]} 1개</b>를 받습니다.</p>`+ITEMS.filter(i=>p.goods[i]).map(i=>`<div class="li"><div>${NAME[i]} <small>보유 ${p.goods[i]}개, 낼 것 ${bar[i]}개</small></div>${btn('b-','−',{v:i,off:!bar[i]})}${btn('b+','+',{v:i,off:bar[i]>=p.goods[i]||n>=t.ratio})}</div>`).join('')+`<div class="row">${btn('barter','교환하기',{c:'main',off:n!==t.ratio})}</div>`}
  if(!s||s.type==='camp')return `<p class="soft">성이나 마을에 도착해야 거래할 수 있습니다. 지도에서 성이나 마을을 누르면 그곳의 시세를 볼 수 있습니다.</p>`;
- return `<p class="soft">${esc(own(s.owner))} ${SPEC[s.type].label}. 금화 ${s.gold}, 창고 ${D.sum(s.stock)}/${SPEC[s.type].cap}. 시세는 이동하거나 턴을 마치면 바뀝니다. 이곳에서 만드는 아이템은 사들이지 않습니다</p>`+[...ITEMS].sort((a,b)=>!!(D.sells(s,b)||p.goods[b])-!!(D.sells(s,a)||p.goods[a])).map(i=>{const b=s.stock[i]&&D.sells(s,i)?D.buyPrice(G,p,s,i):null,v=D.sellPrice(G,s,i),can=p.goods[i]&&D.buys(s,i);return `<div class="it"><div><b>${NAME[i]}</b><small>창고 ${s.stock[i]}, 내 짐 ${p.goods[i]}</small><small>${D.sells(s,i)?`살 때 ${b??'-'}, 이곳에서 만듦`:`팔 때 ${v}`}</small></div>${btn('sellall','전부',{v:i,off:!can||s.gold<v})}${btn('sell','팔기',{v:i,off:!can||s.gold<v})}${btn('buy','사기',{v:i,c:'b',off:b===null||p.gold<b||D.load(p)>=D.cap(p)})}${btn('buy5','5개',{v:i,c:'b',off:b===null||p.gold<b||D.load(p)>=D.cap(p)})}</div>`}).join(''); }
+ return stall(p,s,''); }
+function stall(p,s,at){ return `<p class="soft">${esc(own(s.owner))} ${SPEC[s.type].label}. 금화 ${s.gold}, 창고 ${D.sum(s.stock)}/${SPEC[s.type].cap}. 시세는 이동하거나 턴을 마치면 바뀝니다. 이곳에서 만드는 아이템은 사들이지 않습니다</p>`+[...ITEMS].sort((a,b)=>!!(D.sells(s,b)||p.goods[b])-!!(D.sells(s,a)||p.goods[a])).map(i=>{const b=s.stock[i]&&D.sells(s,i)?D.buyPrice(G,p,s,i):null,v=D.sellPrice(G,s,i),can=p.goods[i]&&D.buys(s,i);return `<div class="it"><div><b>${NAME[i]}</b><small>창고 ${s.stock[i]}, 내 짐 ${p.goods[i]}</small><small>${D.sells(s,i)?`살 때 ${b??'-'}, 이곳에서 만듦`:`팔 때 ${v}`}</small></div>${btn('sellall','전부',{v:i+at,off:!can||s.gold<v})}${btn('sell','팔기',{v:i+at,off:!can||s.gold<v})}${btn('buy','사기',{v:i+at,c:'b',off:b===null||p.gold<b||D.load(p)>=D.cap(p)})}${btn('buy5','5개',{v:i+at,c:'b',off:b===null||p.gold<b||D.load(p)>=D.cap(p)})}</div>`}).join(''); }
 function crewView(p){ const s=D.siteAt(G,p.pos),shop=s&&s.type!=='camp',h=D.hireMax(G,p),L=(t,d,b)=>`<div class="li"><div>${t}<small>${d}</small></div>${b}</div>`;
  return `<p class="soft">짐: ${goods(p.goods)}<br>용병: ${men(p.mercs)}<br>상인 ${p.traders}명, 마차 ${p.wagons}대, 말 ${p.horse?'있음':'없음'}</p>`
  +L('용병 고용',shop?`이곳에서 ${h}명까지. 턴을 마칠 때 1명당 1 금화`:'성이나 마을에서 고용합니다',btn('hire','고용',{off:h<1}))
  +(p.mercs.length?L('용병에게 아이템 주기','1명당 1개를 씁니다',ITEMS.slice(2).filter(i=>p.goods[i]).map(i=>btn('equip',NAME[i],{v:i})).join('')||'<span class="soft">무기 없음</span>')+L('용병 보내기','1명을 내보냅니다',btn('dismiss','보내기')):'')
  +[['trader','상인','짐 5개를 더 듭니다'],['wagon','마차','짐 20개를 더 싣습니다'],['horse','말','이동력이 2배가 됩니다']].map(([k,t,d])=>L(`${t} ${PRICE[k]} 금화`,d,btn('shop','구입',{v:k,off:!shop||p.gold<PRICE[k]||(k==='horse'&&p.horse)}))).join(''); }
 function buildView(p){ const t=G.tiles[p.pos],o=D.canBuild(G,p),N={road:'도로 놓기',unroad:'도로 없애기',bridge:'다리 놓기',unbridge:'다리 없애기',pier:'부두 짓기',unpier:'부두 없애기'},near=sel&&o.filter(x=>x.k===sel||x.k===p.pos),mine=G.boats.some(b=>b.owner===p.id&&D.nb(p.pos).includes(b.pos));
- return (t.pier==='river'&&!p.boat?`<div class="li"><div>배 빌리기<small>내리면 배와 넘치는 짐이 이 부두로 돌아옵니다</small></div>${btn('boat','10 금화',{v:'rent',off:p.gold<10})}</div><div class="li"><div>배 사기<small>내린 자리에 배가 남습니다</small></div>${btn('boat','100 금화',{v:'buy',off:p.gold<100})}</div>`:'')
+ return (t.pier==='river'&&!p.boat?`<div class="li"><div>배 빌리기<small>이동력 2배, 짐 100개. 내리면 배와 넘치는 짐이 이 부두로 돌아옵니다</small></div>${btn('boat','10 금화',{v:'rent',off:p.gold<10})}</div><div class="li"><div>배 사기<small>내린 자리에 배가 남습니다</small></div>${btn('boat','100 금화',{v:'buy',off:p.gold<100})}</div>`:'')
  +(mine&&!p.boat?`<div class="li"><div>내 배 타기<small>배에 둔 짐도 함께 싣습니다</small></div>${btn('boat','타기',{v:'own'})}</div>`:'')
  +`<p class="soft">도로는 두 타일이 맞닿은 면에 놓이고, 그 면을 따라 2칸 떨어진 타일까지 1칸으로 갑니다. 강이나 바다 타일의 면에는 놓을 수 없습니다. 지도에서 도착할 타일을 누르세요. 옆의 강을 누르면 다리를 놓을 수 있습니다.</p>`+(near||o.filter(x=>x.k===p.pos)).map(x=>`<div class="li"><div>${N[x.act]}</div>${btn('build',x.cost+' 금화',{v:x.act+'/'+x.k,off:p.gold<x.cost})}</div>`).join(''); }
 function dealView(p){ const O=G.players.filter(x=>x!==p),f=offer;if(!O.some(x=>x.id===f.to))f.to=O[0].id;const q=G.players[f.to],opt=v=>ITEMS.map(i=>`<option value="${i}" ${v===i?'selected':''}>${NAME[i]}</option>`).join(''),n=(k,l)=>`<label>${l}<input id="o-${k}" data-o="${k}" type="number" min="0" inputmode="numeric" value="${f[k]}"></label>`;
@@ -320,8 +324,8 @@ async function doAct(a,v){ if(a==='ok'&&N.role){show=false;return render()}if(a=
  snap();msg='';let lucky=false;
  if(a==='roll')D.roll(G);
  else if(a==='go'){const m=D.move(G,p,sel);if(m){sel=null;claimed=null;lucky=m.risky;if(m.raid.slain)msg='도적의 습격으로 쓰러졌습니다. 100 금화만 들고 가까운 마을에서 다시 시작합니다.';else if(m.raid.n)msg=`도적의 습격을 ${m.raid.n}번 받았습니다. ${m.raid.lost?`용병 ${m.raid.lost}명이 쓰러졌습니다.`:'모두 무사합니다.'}`;bar=D.empty();if(m.left)msg=`넘치는 짐 ${m.left}개는 배에 남았습니다.`;tab='trade'}}
- else if(a==='buy'||a==='buy5'){const [n,g]=D.buy(G,p,v,a==='buy'?1:5);msg=`${NAME[v]} ${n}개를 ${g} 금화에 샀습니다.`}
- else if(a==='sell'||a==='sellall'){const [n,g]=D.sell(G,p,v,a==='sell'?1:999);msg=`${NAME[v]} ${n}개를 ${g} 금화에 팔았습니다.`}
+ else if(a==='buy'||a==='buy5'){const [i,id]=v.split('/'),[n,g]=D.buy(G,p,i,a==='buy'?1:5,id&&+id);msg=`${NAME[i]} ${n}개를 ${g} 금화에 샀습니다.`}
+ else if(a==='sell'||a==='sellall'){const [i,id]=v.split('/'),[n,g]=D.sell(G,p,i,a==='sell'?1:999,id&&+id);msg=`${NAME[i]} ${n}개를 ${g} 금화에 팔았습니다.`}
  else if(a==='barter'){const g=NAME[G.tiles[p.pos].gives];if(D.barter(G,p,bar))msg=`${g} 1개를 받았습니다.`;bar=D.empty()}
  else if(a==='hire')D.hire(G,p);else if(a==='equip')D.equip(p,v);else if(a==='dismiss')D.dismiss(p);else if(a==='shop')D.shop(G,p,v);else if(a==='boat'){if(D.board(G,p,v))msg='배에 탔습니다. 강 타일을 눌러 이동하세요.';tab='trade';sel=null}
  else if(a==='take')msg=`짐 ${D.take(G,p)}개를 주웠습니다.`;

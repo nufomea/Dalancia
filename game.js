@@ -12,7 +12,7 @@ const SPEC = {
 };
 const PRICE = {road:10,bridge:20,pier:30,horse:40,wagon:60,trader:15,rent:10,boat:100};
 // 조절하기 쉽게 모아 둔 값. size 아래는 사용자가 아직 정하지 않은 임시 값
-const TEMP = {speed:3,fights:1,stack:10,campRange:2,startStock:{castle:25,village:30},startTax:4,
+const TEMP = {speed:4,fights:1,stack:10,campRange:2,startStock:{castle:25,village:30},startTax:4,
   harvest:{chance:.1,len:3},fire:{chance:.1,len:3,near:2},flood:{chance:.1,len:3,near:2,
   size:2},campGuard:3,catapults:3,catapultCost:20,reserve:100,detour:6,bandit:{near:2,chance:.1,hurt:.1},food:{normal:10,bad:20,good:5},levy:{village:4,castle:8},lootGold:[20,50],lootItems:10};
 
@@ -45,11 +45,11 @@ function grow(G,n){
   }
   return land.size===n ? [...land] : null;
 }
-const MIX={river:48,mount:24}; // 240칸 중 평지 168, 강 48, 산 24 (7:2:1)
+const TILES=260, RIVERS=[11,11,10,10,10], MIX={mount:26}; // 260칸 중 평지 182, 강 52, 산 26 (7:2:1)
 function build(G,land){
   const T=G.tiles={}; for(const k of land) T[k]={t:'plain'};
   const coast=land.filter(k=>nb(k).some(m=>!T[m])), wet=k=>!T[k]||T[k].t==='river';
-  for(const len of [10,10,10,9,9]){ // 강 5줄기. 바닷가에서 시작하고 강은 한 면 이상이 땅에 닿는다
+  for(const len of RIVERS){ // 강 5줄기. 바닷가에서 시작하고 강은 한 면 이상이 땅에 닿는다
     let ok=false;
     for(let g=0;g<60&&!ok;g++){
       const k=pick(G,coast); if(T[k].t!=='plain') continue; const path=[k]; let dir=ri(G,6);
@@ -86,7 +86,7 @@ function build(G,land){
   const [,A,B]=best; A.owner=0; B.owner=1; const rest=C.filter(c=>c!==A&&c!==B).sort((x,y)=>(hex(x.pos,A.pos)-hex(x.pos,B.pos))-(hex(y.pos,A.pos)-hex(y.pos,B.pos))); rest[0].owner=0; rest.at(-1).owner=1;
   // 왕국마다 가장 가까운 마을 2개를 번갈아 갖는다
   for(let i=0;i<4;i++){ const own=i%2, home=C.filter(c=>c.owner===own), far=v=>Math.min(...home.map(c=>hex(c.pos,v.pos))); G.sites.filter(s=>s.type==='village'&&s.owner<0).sort((a,b)=>far(a)-far(b))[0].owner=own; }
-  const piers=apart(shuffle(G,land).filter(k=>T[k].t==='plain'&&T[k].site===undefined&&nb(k).some(x=>T[x]?.t==='river')),4); if(piers.length<4) return false; piers.forEach(k=>T[k].pier='river');
+  const piers=apart(shuffle(G,land).filter(k=>T[k].t==='plain'&&T[k].site===undefined&&nb(k).some(x=>T[x]?.t==='river')),6); if(piers.length<6) return false; piers.forEach(k=>T[k].pier='river');
   const sea=apart(shuffle(G,coast).filter(k=>T[k].t==='plain'&&T[k].site===undefined&&!T[k].pier),6); if(sea.length<6) return false;
   sea.forEach((k,i)=>{ T[k].pier='sea'; T[k].gives=ITEMS[i]; T[k].ratio=2+ri(G,2); });
   G.roads={};
@@ -124,16 +124,20 @@ function unit(G,s,i,n,take){ const r=n/SPEC[s.type].cap; let p=r<=.2?5:r<=.6?3:1
   if(G.event&&FOOD.includes(i)) p=G.event.kind==='good'?1:take&&r>.6?3:5;
   return hit(G,s,i)?Math.min(5,p+2):p; }
 // 거래하는 동안 시세는 그대로다. 첫 거래 직전의 창고로 값을 정하고, 이동하거나 턴을 마치면 새 시세가 적용된다
-const held0=(G,s)=>{ const q=G.players[G.turn]?.quote; return q&&q.id===s.id?q.stock:s.stock; };
-const fix=(p,s)=>{ if(p.quote?.id!==s.id) p.quote={id:s.id,stock:{...s.stock}}; };
+const held0=(G,s)=>{ const q=G.players[G.turn]?.quote; return q?.[s.id]||s.stock; };
+const fix=(p,s)=>{ (p.quote??={})[s.id]??={...s.stock}; };
+// 거래할 수 있는 곳: 서 있는 성이나 마을, 배를 탔으면 강에 맞닿은 성과 마을
+const docks=(G,p)=>(p.boat&&G.tiles[p.pos].t==='river'?nb(p.pos):[p.pos]).map(k=>siteAt(G,k)).filter(s=>s&&!s.dead&&s.type!=='camp');
+const shopAt=(G,p,id)=>{ const a=docks(G,p); return id==null?a[0]:a.find(s=>s.id===id); };
+const swift=p=>p.horse||p.boat?2:1, hull=p=>p.horse?1:2; // 말이나 배를 타면 이동력이 2배. 둘이 겹치지는 않는다
 const buyPrice=(G,p,s,i)=>Math.max(1,unit(G,s,i,held0(G,s)[i])-(s.owner===10+p.id?1:0));
 const sellPrice=(G,s,i)=>unit(G,s,i,held0(G,s)[i],true);
 // 성과 마을은 만드는 아이템만 팔고, 만들지 않는 아이템만 사들인다
 const sells=(s,i)=>s.kinds.includes(i), buys=(s,i)=>s.type!=='camp'&&!sells(s,i);
 const cap=p=>p.boat?100:10+5*p.traders+20*p.wagons;
 const load=p=>sum(p.goods);
-function buy(G,p,i,n){ const s=siteAt(G,p.pos); let c=0,g=0; if(!s||s.type==='camp'||!sells(s,i)) return [0,0]; fix(p,s); while(c<n&&s.stock[i]>0&&load(p)<cap(p)){ const x=buyPrice(G,p,s,i); if(p.gold<x) break; p.gold-=x; s.gold+=x; s.stock[i]--; p.goods[i]++; c++; g+=x; } return [c,g]; }
-function sell(G,p,i,n){ const s=siteAt(G,p.pos); let c=0,g=0; if(!s||!buys(s,i)) return [0,0]; fix(p,s); while(c<n&&p.goods[i]>0&&sum(s.stock)<SPEC[s.type].cap){ const x=sellPrice(G,s,i); if(s.gold<x) break; p.gold+=x; s.gold-=x; s.stock[i]++; p.goods[i]--; c++; g+=x; } return [c,g]; }
+function buy(G,p,i,n,id){ const s=shopAt(G,p,id); let c=0,g=0; if(!s||s.type==='camp'||!sells(s,i)) return [0,0]; fix(p,s); while(c<n&&s.stock[i]>0&&load(p)<cap(p)){ const x=buyPrice(G,p,s,i); if(p.gold<x) break; p.gold-=x; s.gold+=x; s.stock[i]--; p.goods[i]++; c++; g+=x; } return [c,g]; }
+function sell(G,p,i,n,id){ const s=shopAt(G,p,id); let c=0,g=0; if(!s||!buys(s,i)) return [0,0]; fix(p,s); while(c<n&&p.goods[i]>0&&sum(s.stock)<SPEC[s.type].cap){ const x=sellPrice(G,s,i); if(s.gold<x) break; p.gold+=x; s.gold-=x; s.stock[i]++; p.goods[i]--; c++; g+=x; } return [c,g]; }
 function barter(G,p,give){ const t=G.tiles[p.pos]; if(t.pier!=='sea'||sum(give)!==t.ratio||ITEMS.some(i=>p.goods[i]<give[i])) return false; ITEMS.forEach(i=>p.goods[i]-=give[i]); p.goods[t.gives]++; return true; }
 
 /* ---------- 상단 ---------- */
@@ -183,8 +187,8 @@ function gone(G,s){ if(s.type==='camp') for(const q of band(G,s)) q.men=[]; G.sq
 function check(G){ if(G.winner!=null) return; for(const k of [0,1]) if(!G.sites.some(s=>!s.dead&&s.type==='castle'&&s.owner===k)){ G.winner=1-k; G.phase='over'; } }
 
 /* ---------- 배, 짐, 건설 ---------- */
-function board(G,p,how){ if(p.boat) return false; if(how==='own'){ const b=G.boats.find(b=>b.owner===p.id&&nb(p.pos).includes(b.pos)); if(!b) return false; p.boat={own:1}; ITEMS.forEach(i=>p.goods[i]+=b.goods[i]); G.boats.splice(G.boats.indexOf(b),1); return true; }
-  if(G.tiles[p.pos].pier!=='river') return false; const c=how==='buy'?PRICE.boat:PRICE.rent; if(p.gold<c) return false; p.gold-=c; p.boat={own:how==='buy'?1:0,home:p.pos}; return true; }
+function board(G,p,how){ if(p.boat) return false; if(how==='own'){ const b=G.boats.find(b=>b.owner===p.id&&nb(p.pos).includes(b.pos)); if(!b) return false; p.boat={own:1}; p.ap*=hull(p); ITEMS.forEach(i=>p.goods[i]+=b.goods[i]); G.boats.splice(G.boats.indexOf(b),1); return true; }
+  if(G.tiles[p.pos].pier!=='river') return false; const c=how==='buy'?PRICE.boat:PRICE.rent; if(p.gold<c) return false; p.gold-=c; p.boat={own:how==='buy'?1:0,home:p.pos}; p.ap*=hull(p); return true; }
 function ashore(G,p,last){ const b=p.boat; p.boat=null; const o=empty(); while(load(p)>cap(p)){ const i=ITEMS.slice().sort((x,y)=>p.goods[y]-p.goods[x])[0]; p.goods[i]--; o[i]++; } if(b.own) G.boats.push({owner:p.id,pos:last,goods:o}); else drop(G,b.home,o); return sum(o); }
 function piles(G,p){ const a=[]; if(G.piles[p.pos]) a.push(G.piles[p.pos]); for(const b of G.boats) if(sum(b.goods)&&nb(p.pos).includes(b.pos)) a.push(b.goods); return a; }
 function take(G,p){ let n=0; for(const o of piles(G,p)) for(const i of ITEMS) while(o[i]&&load(p)<cap(p)){ o[i]--; p.goods[i]++; n++; } if(G.piles[p.pos]&&!sum(G.piles[p.pos])) delete G.piles[p.pos]; return n; }
@@ -205,7 +209,7 @@ function trade(G,a,b,give,get){ // give,get: {gold,item,n}
 /* ---------- 진행 ---------- */
 function create(seed,defs){
   const G={v:2,uid:1,seed:seed|0,round:1,turn:0,squads:[],piles:{},boats:[],roads:{},event:null,fire:null,flood:null,angry:[[],[]],coffer:[0,0],want:[0,0],topo:0,winner:null,phase:'start',report:[]};
-  for(let land,i=0;;i++){ if(i%20===0) do land=grow(G,240); while(!land); G.roads={}; if(build(G,land)) break; }
+  for(let land,i=0;;i++){ if(i%20===0) do land=grow(G,TILES); while(!land); G.roads={}; if(build(G,land)) break; }
   G.players=defs.map((d,i)=>({id:i,name:d.name,ai:!!d.ai,gold:200,goods:empty(),mercs:[],traders:0,wagons:0,horse:0,boat:null,pos:null,home:null,ap:0,roll:0,rolled:false,foe:[0,0],hit:[],deaths:0}));
   G.turn=defs.length-1; return G; // 시작 위치는 마지막 차례부터
 }
@@ -213,7 +217,7 @@ const danger=(G,k)=>G.sites.some(s=>!s.dead&&s.type==='camp'&&hex(s.pos,k)<=TEMP
 const canStart=(G,k)=>{ const t=G.tiles[k]; return !!t&&t.t!=='river'&&!(siteAt(G,k)?.type==='camp'); };
 function start(G,k){ if(G.phase!=='start'||!canStart(G,k)) return false; const p=G.players[G.turn]; p.pos=p.home=k; if(G.turn===0) begin(G); else G.turn--; return true; }
 function begin(G){ G.phase='play'; const p=G.players[G.turn]; p.rolled=false; p.ap=0; p.dice=null; p.hit=[]; p.quote=null; }
-function roll(G){ const p=G.players[G.turn]; if(p.rolled) return; p.dice=[0,0].map(()=>1+ri(G,6)); p.roll=p.dice.reduce((a,b)=>a+b); p.ap=p.roll*(p.horse?2:1); p.rolled=true; }
+function roll(G){ const p=G.players[G.turn]; if(p.rolled) return; p.dice=[1+ri(G,6)]; p.roll=p.dice[0]; p.ap=p.roll*swift(p); p.rolled=true; }
 const reach=(G,p)=>dist(G,p.pos,p.ap,p.boat?'boat':'walk');
 // 도적: 사람이 사는 곳(성, 마을, 부락)이 2칸 안에 없는 땅을 지날 때마다 나올 수 있다
 const wild=(G,k)=>!!G.tiles[k]&&G.tiles[k].t!=='river'&&!G.sites.some(s=>!s.dead&&hex(s.pos,k)<=TEMP.bandit.near);
@@ -221,7 +225,7 @@ const perils=(G,p,k)=>{ const r=reach(G,p); return p.boat||!(k in r.d)?0:way(G,p
 function move(G,p,k){ const r=reach(G,p); if(!(k in r.d)||k===p.pos) return null; const w=way(G,p.pos,k,r), raid={n:0,lost:0,slain:false}, risky=!p.boat&&w.slice(1).some(x=>wild(G,x));
   if(risky) for(const x of w.slice(1)){ if(!wild(G,x)||rnd(G)>=TEMP.bandit.chance) continue; raid.n++; if(p.mercs.length){ if(rnd(G)<TEMP.bandit.hurt){ p.mercs.splice(ri(G,p.mercs.length),1); raid.lost++; } } // 용병이 한 명 대신 쓰러진다
       else if(rnd(G)<TEMP.bandit.hurt){ raid.slain=true; raid.at=x; p.pos=x; p.quote=null; kill(G,p); return {w,left:0,raid,risky}; } }
-  p.ap-=r.d[k]; p.pos=k; p.quote=null; let left=0; if(p.boat&&G.tiles[k].t!=='river') left=ashore(G,p,w.at(-2)); return {w,left,raid,risky}; }
+  p.ap-=r.d[k]; p.pos=k; p.quote=null; let left=0; if(p.boat&&G.tiles[k].t!=='river') { left=ashore(G,p,w.at(-2)); p.ap=Math.floor(p.ap/hull(p)); } return {w,left,raid,risky}; }
 // 왕국 턴이 있었으면 화면에서 재생할 장면 목록을 돌려준다
 function endTurn(G){ let f=null; if(G.phase!=='play') return f; pay(G,G.players[G.turn]); G.turn++; if(G.turn>=G.players.length){ G.turn=0; f=kingdom(G); G.round++; } if(G.phase!=='over') begin(G); return f; }
 
@@ -374,26 +378,40 @@ function events(G,say){
   const water=[...new Set(land.flatMap(k=>T[k].t==='river'?[k]:nb(k).filter(m=>!T[m])))];
   begin('flood',water,c=>water.filter(k=>hex(k,c)<=TEMP.flood.size),n=>`물이 범람했습니다. 근처 ${n}곳은 식량을 만들지 못하고 식량 값이 한 단계 오릅니다.`);
 }
-const upgrade=G=>{ G.fire??=null; G.flood??=null; G.angry??=[[],[]]; G.coffer??=[0,0]; G.want??=[0,0]; for(const o of [0,1]){ let n=TEMP.catapults; for(const q of G.squads) if(q.own===o&&q.c==='catapult'){ q.men.length=Math.min(q.men.length,n); n-=q.men.length; } } G.squads=G.squads.filter(q=>q.men.length); for(const o of [...G.sites.map(s=>s.stock),...G.players.map(p=>p.goods),...Object.values(G.piles),...G.boats.map(b=>b.goods)]) delete o.catapult; for(const m of [...G.sites.flatMap(s=>s.men),...G.players.flatMap(p=>p.mercs)]) if(m.c==='catapult') delete m.c; for(const p of G.players) p.quote??=null; return G; }; // 이전 판에서 저장한 게임
+const upgrade=G=>{ G.fire??=null; G.flood??=null; G.angry??=[[],[]]; G.coffer??=[0,0]; G.want??=[0,0]; for(const o of [0,1]){ let n=TEMP.catapults; for(const q of G.squads) if(q.own===o&&q.c==='catapult'){ q.men.length=Math.min(q.men.length,n); n-=q.men.length; } } G.squads=G.squads.filter(q=>q.men.length); for(const o of [...G.sites.map(s=>s.stock),...G.players.map(p=>p.goods),...Object.values(G.piles),...G.boats.map(b=>b.goods)]) delete o.catapult; for(const m of [...G.sites.flatMap(s=>s.men),...G.players.flatMap(p=>p.mercs)]) if(m.c==='catapult') delete m.c; for(const p of G.players) if(p.quote&&'id' in p.quote) p.quote=null; else p.quote??=null; return G; }; // 이전 판에서 저장한 게임
 
 /* ---------- AI 상인: 한 번 움직일 때마다 이익이 가장 큰 거래를 고른다 ---------- */
 function aiStart(G){ const S=G.sites.filter(s=>s.type!=='camp'); let b=[-1e9]; for(const s of S){ if(G.players.some(p=>p.pos===s.pos)) continue; const v=S.filter(o=>hex(o.pos,s.pos)<=5).length-(danger(G,s.pos)?3:0)+rnd(G); if(v>b[0]) b=[v,s.pos]; } start(G,b[1]); }
 function gain(G,p,a,b,i,have){ // a에서 사서 b에 팔 때의 이익 추정
   if(!buys(b,i)||a&&!sells(a,i)) return [0,0];
   let n=0,g=0,gold=p.gold,bg=b.gold,room=SPEC[b.type].cap-sum(b.stock),max=have?p.goods[i]:cap(p)-load(p),c=have?0:buyPrice(G,p,a,i),s=sellPrice(G,b,i); while(n<max&&n<room){ if((!have&&(a.stock[i]-n<1||gold<c||s<=c))||bg<s) break; gold-=c; bg-=s; g+=s-c; n++; } return [n,g]; }
-function aiTurn(G,onStep){ const p=G.players[G.turn]; roll(G); const S=()=>G.sites.filter(s=>!s.dead&&s.type!=='camp');
-  const toll=(from,to,r)=>{ let n=0,k=to; while(k!==from){ if(!open(G,k)) n++; k=r.prev[k]; } return n; }, B=TEMP.detour, D1=(r,from,k)=>{ const n=toll(from,k,r); return [r.d[k]-n*B,n*PRICE.bridge]; }; // 다리가 없으면 직접 놓고 건넌다
-  for(let it=0;it<40;it++){ const r=route(G,p.pos),T=(x)=>x<=p.ap?x/40:1+(x-p.ap)/7; let b=null; const held=ITEMS.filter(i=>p.goods[i]>0);
-    if(held.length){ for(const s of S()){ if(!(s.pos in r.d)) continue; const [x,c]=D1(r,p.pos,s.pos); if(c>p.gold) continue; let g=-c/2; for(const i of held) g+=gain(G,p,null,s,i,true)[1]; const v=g/(T(x)+.4); if(g>0&&(!b||v>b.v)) b={v,to:s,go:'sell'}; } }
-    else { for(const a of S()) if(a.pos in r.d){ const ra=route(G,a.pos),[x,c]=D1(r,p.pos,a.pos); if(c>p.gold) continue; for(const o of S()) if(o!==a&&o.pos in ra.d){ const [y,e]=D1(ra,a.pos,o.pos); if(c+e>p.gold) continue; for(const i of ITEMS){ const [n,g0]=gain(G,p,a,o,i,false), g=g0-(c+e)/2; if(g<=0||!n) continue; const v=g/(T(x+y)+.4); if(!b||v>b.v) b={v,to:a,go:'buy',i,n:Math.min(n,Math.floor((p.gold-c-e)/buyPrice(G,p,a,i)))}; } } } }
-    if(!b) break;
-    if(b.to.pos!==p.pos){ const w=way(G,p.pos,b.to.pos,r), i=w.findIndex(k=>!open(G,k)); if(i===1){ if(!construct(G,p,'bridge',w[1])) break; continue; }
-      const end=i<0?w.length-1:i-1, f=full(G,p.pos); if(f.d[w[end]]<=p.ap){ const was=p.deaths; move(G,p,w[end]); onStep?.(p); if(p.deaths!==was) break; if(i>0) continue; } else { let k=null; for(const x of w.slice(0,end+1)) if(f.d[x]<=p.ap&&x!==p.pos&&(!danger(G,x))) k=x; if(k) move(G,p,k); break; } }
-    if(b.go==='buy') buy(G,p,b.i,b.n); else held.forEach(i=>sell(G,p,i,99));
+// AI 상인의 뱃길: 강 위의 from에서 각 거점까지 내려서 걷는 길(land)과 배에서 거래하는 길(dock). 거리는 걷는 이동력으로 센다
+const SC=new WeakMap();
+function sail(G,from,K){ const key=from+'/'+K; let c=SC.get(G); if(!c||c.topo!==G.topo||c.dead!==G.sites.filter(s=>s.dead).length) SC.set(G,c={topo:G.topo,dead:G.sites.filter(s=>s.dead).length,m:{}}); if(c.m[key]) return c.m[key];
+  const b=dist(G,from,1e9,'boat').d,o={land:{},dock:{}}; for(const s of G.sites) if(!s.dead&&s.type!=='camp'){ const f=full(G,s.pos).d; let m=null; for(const x in b) if(x!==from&&G.tiles[x].t!=='river'&&x in f){ const d=b[x]/K+f[x]; if(!m||d<m.d) m={d,x}; } if(m) o.land[s.id]=m;
+    let q=null; for(const x of nb(s.pos)) if(x in b&&G.tiles[x].t==='river'){ const d=b[x]/K; if(!q||d<q.d) q={d,x}; } if(q) o.dock[s.id]=q; } return c.m[key]=o; }
+function aiTurn(G,onStep){ const p=G.players[G.turn]; roll(G); const S=()=>G.sites.filter(s=>!s.dead&&s.type!=='camp'), LC=10+5*p.traders+20*p.wagons, piers=Object.keys(G.tiles).filter(k=>G.tiles[k].pier==='river'), K=hull(p), av=3.5*(p.horse?2:1);
+  const toll=(from,to,r)=>{ let n=0,k=to; while(k!==from){ if(!open(G,k)) n++; k=r.prev[k]; } return n; }, B=TEMP.detour, D1=(r,from,k)=>{ const n=toll(from,k,r); return [r.d[k]-n*B,n*PRICE.bridge]; };
+  // 땅 위의 from에서 각 거점까지: 걷기와 배
+  const opts=(from,to)=>{ const o=[],r=route(G,from); if(to.pos in r.d){ const [x,c]=D1(r,from,to.pos); o.push({how:'walk',x,c,loss:c/2}); } const f=full(G,from).d; let m=null,q=null; for(const P of piers) if(P in f){ const a=sail(G,P,K); const l=a.land[to.id],k=a.dock[to.id]; if(l&&(!m||f[P]+l.d<m.x)) m={how:'land',x:f[P]+l.d,c:10,loss:10,P,tile:l.x}; if(k&&(!q||f[P]+k.d<q.x)) q={how:'dock',x:f[P]+k.d,c:10,loss:10,P,tile:k.x}; } if(m) o.push(m); if(q) o.push(q); return o; };
+  for(let it=0;it<60;it++){ const inb=!!p.boat, ap=inb?p.ap/K:p.ap, T=x=>x<=ap?x/40:1+(x-ap)/av; const held=ITEMS.filter(i=>p.goods[i]>0); let b=null;
+    const first=to=>{ if(!inb) return opts(p.pos,to); const a=sail(G,p.pos,K),o=[]; if(a.land[to.id]) o.push({how:'land',x:a.land[to.id].d,c:0,loss:0,tile:a.land[to.id].x}); if(a.dock[to.id]) o.push({how:'dock',x:a.dock[to.id].d,c:0,loss:0,tile:a.dock[to.id].x}); return o; };
+    const boat=p.boat; const withCap=(big,f)=>{ p.boat=big?{}:null; const v=f(); p.boat=boat; return v; };
+    if(held.length){ const over=load(p)>LC; for(const s of S()) for(const o of first(s)){ if(o.c>p.gold||over&&o.how==='land') continue; let g=-o.loss; for(const i of held) g+=gain(G,p,null,s,i,true)[1]; const v=g/(T(o.x)+.4); if(g>0&&(!b||v>b.v)) b={v,to:s,go:'sell',o}; } }
+    else for(const a of S()) for(const o1 of first(a)){ if(o1.c>p.gold) continue; for(const o of S()) if(o!==a){ let L; if(o1.how==='dock'){ const k=sail(G,o1.tile,K).dock[o.id]; L=k?[{how:'dock',x:k.d,c:0,loss:0}]:[]; } else L=opts(a.pos,o).filter(z=>z.how!=='dock'); for(const o2 of L){ if(o1.c+o2.c>p.gold) continue; for(const i of ITEMS){ const keep=p.gold; p.gold-=o1.c+o2.c; const [n,g0]=withCap(o1.how==='dock',()=>gain(G,p,a,o,i,false)); p.gold=keep; const g=g0-o1.loss-o2.loss; if(g<=0||!n) continue; const v=g/(T(o1.x+o2.x)+.4); if(!b||v>b.v) b={v,to:a,go:'buy',i,n,o:o1}; } } } }
+    if(!b){ if(inb){ const r=reach(G,p).d,k=Object.keys(r).filter(k=>G.tiles[k].t!=='river'&&k!==p.pos).sort((a,b)=>r[a]-r[b])[0]; if(k){ move(G,p,k); continue; } } break; }
+    const o=b.o; let there=false;
+    if(o.how==='walk'){ const r=route(G,p.pos); if(b.to.pos!==p.pos){ const w=way(G,p.pos,b.to.pos,r), i=w.findIndex(k=>!open(G,k)); if(i===1){ if(!construct(G,p,'bridge',w[1])) break; continue; }
+      const end=i<0?w.length-1:i-1, f=full(G,p.pos); if(f.d[w[end]]<=p.ap){ const was=p.deaths; move(G,p,w[end]); onStep?.(p); if(p.deaths!==was) break; if(i>0) continue; there=true; } else { let k=null; for(const x of w.slice(0,end+1)) if(f.d[x]<=p.ap&&x!==p.pos&&!danger(G,x)) k=x; if(k) move(G,p,k); break; } } else there=true; }
+    else { if(!p.boat){ if(p.pos!==o.P){ const w=way(G,p.pos,o.P), f=full(G,p.pos).d; let k=null; for(const x of w) if(f[x]<=p.ap&&x!==p.pos&&(x===o.P||!danger(G,x))) k=x; if(!k) break; const was=p.deaths; move(G,p,k); if(p.deaths!==was||k!==o.P) break; } if(!board(G,p,'rent')) break; }
+      if(p.pos!==o.tile){ const r=reach(G,p), all=dist(G,p.pos,1e9,'boat'), w=way(G,p.pos,o.tile,all); if(!w) break; let k=null; for(const x of w) if(x in r.d&&x!==p.pos) k=x; if(!k) break; move(G,p,k); if(k!==o.tile) break; }
+      if(o.how==='land') continue; there=true; }
+    if(!there) continue;
+    if(b.go==='buy'){ const n=Math.min(b.n,Math.floor(p.gold/Math.max(1,buyPrice(G,p,b.to,b.i)))); if(!buy(G,p,b.i,n,b.to.id)[0]) break; } else { const g=p.gold; held.forEach(i=>sell(G,p,i,99,b.to.id)); if(p.gold===g) break; }
     if(siteAt(G,p.pos)&&p.gold>=150&&p.wagons<2) shop(G,p,'wagon'); else if(siteAt(G,p.pos)&&p.gold>=120&&!p.horse) shop(G,p,'horse');
   }
-  if(danger(G,p.pos)){ const r=reach(G,p); const k=Object.keys(r.d).filter(k=>!danger(G,k)).sort((a,b)=>r.d[a]-r.d[b])[0]; if(k&&k!==p.pos) move(G,p,k); }
+  if(!p.boat&&danger(G,p.pos)){ const r=reach(G,p); const k=Object.keys(r.d).filter(k=>!danger(G,k)).sort((a,b)=>r.d[a]-r.d[b])[0]; if(k&&k!==p.pos) move(G,p,k); }
 }
-return {ends,jumps,links,ITEMS,NAME,CLASS,SPEC,PRICE,TEMP,DIRS,K,P,nb,hex,edge,sum,empty,rnd,create,canStart,start,roll,reach,move,endTurn,siteAt,unit,buyPrice,sellPrice,cap,load,buy,sell,barter,people,shop,hireMax,hire,equip,dismiss,attack,canAttack,wild,perils,route,claim,board,piles,take,canBuild,construct,trade,danger,aiStart,aiTurn,dist,hit,upgrade,kill,threat,sells,buys,battle,sight,rush,foodCost,chance};
+return {docks,shopAt,swift,ends,jumps,links,ITEMS,NAME,CLASS,SPEC,PRICE,TEMP,DIRS,K,P,nb,hex,edge,sum,empty,rnd,create,canStart,start,roll,reach,move,endTurn,siteAt,unit,buyPrice,sellPrice,cap,load,buy,sell,barter,people,shop,hireMax,hire,equip,dismiss,attack,canAttack,wild,perils,route,claim,board,piles,take,canBuild,construct,trade,danger,aiStart,aiTurn,dist,hit,upgrade,kill,threat,sells,buys,battle,sight,rush,foodCost,chance};
 })();
 if (typeof module!=='undefined') module.exports=D;

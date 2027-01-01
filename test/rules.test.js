@@ -4,14 +4,14 @@ const join=G=>{for(;;){const k0=G.sites[0].pos,d=D.dist(G,k0,1e9,'walk').d,T=G.t
 
 for(let s=1;s<=40;s++){const mk=()=>{const G=D.create(s,[{name:'a'},{name:'b'}]);A.equal(Object.keys(G.roads).length,0);A(Object.values(G.tiles).every(t=>!t.bridge));join(G);while(G.phase==='start')D.start(G,G.sites[1].pos);return G};
  let G=mk(),p=G.players[0],T=G.tiles;
- A.equal(Object.keys(T).length,240);A.equal(G.sites.length,18);A.equal(Object.values(T).filter(t=>t.pier==='sea').length,6);A.equal(Object.values(T).filter(t=>t.pier==='river').length,4);
+ A.equal(Object.keys(T).length,260);A.equal(G.sites.length,18);A.equal(Object.values(T).filter(t=>t.pier==='sea').length,6);A.equal(Object.values(T).filter(t=>t.pier==='river').length,6);
  for(const f of[t=>t.pier==='sea',t=>t.pier==='river']){const a=Object.keys(T).filter(k=>f(T[k]));for(const x of a)for(const y of a)A(x===y||D.hex(x,y)>=2)}
  for(const o of[0,1])for(const[t,n]of[['castle',2],['village',2]])A.equal(G.sites.filter(s=>s.owner===o&&s.type===t).length,n);
- A.deepEqual(['plain','river','mount'].map(t=>Object.values(T).filter(x=>x.t===t).length),[168,48,24]);
+ A.deepEqual(['plain','river','mount'].map(t=>Object.values(T).filter(x=>x.t===t).length),[182,52,26]);
  {const w=Object.keys(T).filter(k=>T[k].t!=='river'),d=D.dist(G,w[0],1e9,'walk').d;A(w.every(k=>k in d));const R=new Set(Object.keys(T).filter(k=>T[k].t==='river'));for(const r0 of R){const st=[r0],c=new Set(st);while(st.length)for(const x of D.nb(st.pop()))if(R.has(x)&&!c.has(x)){c.add(x);st.push(x)}A(c.size>=6)}}
  A.equal(p.gold,200);for(const k in T)if(T[k].t==='river')A(D.nb(k).some(x=>T[x]&&T[x].t!=='river'));
  for(const x of G.sites.filter(x=>x.type!=='camp')){const c=x.type==='castle'?100:50;A.equal(x.gold,c*.8);A.deepEqual([.2,.21,.6,.61].map(f=>D.unit(G,x,'sword',Math.round(c*f+.49*(f*100%10>0)))),[5,3,3,1])}
- D.roll(G);A.equal(p.dice.length,2);p.rolled=false;
+ D.roll(G);A.equal(p.dice.length,1);p.rolled=false;
  // 도로: 면의 양 끝 타일을 1칸으로 잇는다
  for(const e in G.roads){const [a,b]=D.ends(e);A.equal(D.hex(a,b),2);A.equal(D.dist(G,a,9,'walk').d[b],1);A(e.split('|').every(x=>T[x]&&T[x].t!=='river'))}
  // 배: 대여하면 넘친 짐이 원래 부두로
@@ -95,3 +95,9 @@ console.log(seen);
  const s=G.sites.find(x=>x.type==='village');A(!D.wild(G,s.pos)&&D.nb(s.pos).every(x=>!D.wild(G,x)))}
 // 왕국의 병사가 세금으로 다리와 도로를 놓는다
 {D.TEMP.detour=8;D.PRICE.road=PR;let br=0,ro=0;D.TEMP.harvest.chance=D.TEMP.fire.chance=D.TEMP.flood.chance=0;for(let s=1;s<=15;s++){const G=D.create(s,[{name:'a'},{name:'b'}]);while(G.phase==='start')D.start(G,G.sites[1].pos);const own=G.sites.map(x=>x.owner);for(let i=0;i<12&&G.phase!=='over';i++){const b0=Object.values(G.tiles).filter(t=>t.bridge).length,r0=Object.keys(G.roads).length;D.endTurn(G);D.endTurn(G);const b=Object.values(G.tiles).filter(t=>t.bridge).length-b0,r=Object.keys(G.roads).length-r0;A.equal(G.report.filter(x=>/다리를 놓/.test(x.t)).length,b);A.equal(G.report.filter(x=>/도로를 놓/.test(x.t)).length,r);A(G.coffer.every(c=>c>=0));br+=b;ro+=r}}console.log('다리',br,'도로',ro);A(br>5)}
+
+// 배에서 거래, 이동력 2배
+{let n=0;for(let s=1;s<=40;s++){const G=D.create(s,[{name:'a'},{name:'b'}]);while(G.phase==='start')D.start(G,G.sites.find(x=>x.type==='village').pos);const p=G.players[0],T=G.tiles,pier=Object.keys(T).find(k=>T[k].pier==='river');D.roll(G);A(p.roll>=1&&p.roll<=6&&p.ap===p.roll);p.pos=pier;p.ap=3;D.board(G,p,'rent');A.equal(p.ap,6);p.ap=99;
+ const r=D.reach(G,p).d,k=Object.keys(r).find(k=>T[k].t==='river'&&D.nb(k).some(x=>{const c=D.siteAt(G,x);return c&&c.type!=='camp'}));if(k){n++;if(k!==p.pos)D.move(G,p,k);const c=D.docks(G,p)[0],i=c.kinds[0];p.gold=1000;const a=c.stock[i];c.stock[i]=Math.max(a,20);const [q]=D.buy(G,p,i,15,c.id);A.equal(q,15);A.equal(p.goods[i],15);A(p.boat);A.deepEqual(D.buy(G,p,i,1,999),[0,0]);
+  p.ap=10;const L=Object.entries(D.reach(G,p).d).filter(([x])=>T[x].t!=='river').sort((a,b)=>a[1]-b[1])[0];if(L){D.move(G,p,L[0]);A(!p.boat);A.equal(p.ap,Math.floor((10-L[1])/2));A(D.load(p)<=10)}}
+ p.boat=null;p.horse=1;p.pos=pier;p.ap=8;p.gold=99;D.board(G,p,'rent');A.equal(p.ap,8)}A(n>20);console.log('배에서 거래',n)}
