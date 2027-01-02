@@ -54,7 +54,7 @@ for(let s=1;s<=40;s++){ // 산불 중에는 활만, 범람 중에는 식량만 �
  // 용병비는 턴을 마칠 때, 못 내면 떠난다. 되팔기는 막힌다
  {const G=quiet(s),p=G.players[0];p.pos=G.sites.find(x=>x.type==='village').pos;p.gold=3;p.mercs=[{},{},{},{},{}];A.equal(D.endTurn(G),null);A.equal(p.mercs.length,3);A.equal(p.gold,0)}
  // 시세는 거래 중 그대로, 이동하거나 턴이 지나면 바뀐다
- for(const how of['move','turn']){const G=quiet(s),p=G.players[0],v=G.sites.find(x=>x.type==='castle'),i=v.kinds[0];p.pos=v.pos;p.gold=500;p.wagons=2;const b=D.buyPrice(G,p,v,i);A.equal(b,3);A.deepEqual(D.buy(G,p,i,20),[20,60]);A.equal(D.buyPrice(G,p,v,i),3);A.equal(D.sellPrice(G,v,i),3);if(how==='move'){p.ap=9;A(D.move(G,p,D.links(G,v.pos)[0][0]))}else D.endTurn(G);A.equal(D.sellPrice(G,v,i),5)}
+ for(const how of['move','turn']){const G=quiet(s),p=G.players[0],v=G.sites.find(x=>x.type==='castle'),i=v.kinds.find(k=>k!=='horse');p.pos=v.pos;p.gold=500;p.wagons=2;const b=D.buyPrice(G,p,v,i);A.equal(b,3);A.deepEqual(D.buy(G,p,i,20),[20,60]);A.equal(D.buyPrice(G,p,v,i),3);A.equal(D.sellPrice(G,v,i),3);if(how==='move'){p.ap=9;A(D.move(G,p,D.links(G,v.pos)[0][0]))}else D.endTurn(G);A.equal(D.sellPrice(G,v,i),5)}
  // 투석기: 적진에 가장 가까운 성이 왕국 세금으로. 보드 위에 왕국마다 3대까지
  {const G=quiet(s);G.sites.forEach(x=>{x.men=x.men.slice(0,1);x.gold=x.type==='castle'?120:60;if(x.owner!==0&&x.owner!==1)x.dead=true});D.TEMP.speed=D.TEMP.ride=0;const C=G.sites.filter(x=>x.type==='castle'),near=o=>{const E=G.sites.filter(x=>x.owner===1-o&&x.type!=='camp');return C.filter(c=>c.owner===o).map(c=>[Math.min(...E.map(e=>D.dist(G,c.pos,1e9,'walk').d[e.pos])),c]).sort((a,b)=>a[0]-b[0])};const N=[near(0),near(1)];const own0=G.sites.map(x=>x.owner),back=()=>{G.squads=G.squads.filter(q=>q.c==='catapult');G.sites.forEach((x,i)=>x.owner=own0[i])};const cnt=o=>D.sum(G.squads.filter(q=>q.c==='catapult'&&q.own===o).map(q=>q.men.length));turn(G);A.deepEqual(G.coffer,[4,4]);A.deepEqual([0,1].map(cnt),[1,1]);back();turn(G);A.deepEqual([0,1].map(cnt),[2,2]);A.deepEqual(G.coffer,[8,8]);back();turn(G);A.deepEqual([0,1].map(cnt),[3,3]);A.deepEqual(G.coffer,[12,12]);back();turn(G);A.deepEqual([0,1].map(cnt),[3,3]);A(G.coffer.every(c=>c===16||c===6));D.TEMP.speed=D.TEMP.ride=3;for(const o of[0,1]){const q=G.squads.filter(q=>q.c==='catapult'&&q.own===o);A.equal(q.length,1);A(N[o].some(([d,c])=>d===N[o][0][0]&&c.pos===q[0].pos));}A(!D.ITEMS.includes('catapult'))}
  // 왕국 세금: 밀로 기본 인원까지, 감자로 최대 인원까지, 남으면 100 금화까지 저축, 넘으면 금화가 가장 적은 마을부터. 흉년 20, 풍년 5 금화
@@ -130,3 +130,9 @@ D.TEMP.speed=4;D.TEMP.ride=6;
   for(const q of G.squads){const t=T[q.pos];if(q.boat){cap++;A(D.water(t));A(q.c!=='catapult')}else A(D.dry(t)||t.bridge);if(was.get(q.id)&&!q.boat)land++;if(q.c==='catapult'&&q.h){hs++;A(q.men.every(m=>m.h))}}
   for(const k of ks)if(T[k].bridge)A(D.span(G,k));A(G.coffer.every(x=>x>=0))}}
  console.log({sail,br,over,'배 탄 무리':cap,상륙:land,'말 쓰는 투석기':hs});A(sail>20&&cap>0&&land>0&&hs>0&&over>0)}
+
+// 군마 시세와 짐의 군마 타기
+for(let s=1;s<=10;s++){const G=D.create(s,[{name:'a'},{name:'b'}]);while(G.phase==='start')D.start(G,G.sites[1].pos);const p=G.players[0],a=G.sites.find(x=>x.kinds.includes('horse')&&!x.fish),b=G.sites.find(x=>x.type==='village'&&!x.kinds.includes('horse')),c=D.SPEC[a.type].cap;
+ A.deepEqual([.1,.5,.9].map(f=>D.unit(G,a,'horse',c*f)),[45,40,35]);D.roll(G);p.pos=a.pos;p.quote=null;a.stock.horse=c*.9;p.gold=100;const g=a.gold;A.deepEqual(D.buy(G,p,'horse',5),[2,70]);A.equal(a.gold,g+70);const ap=p.ap;A(D.ride(p));A(!D.ride(p));A.equal(p.goods.horse,1);A.equal(p.ap,ap+p.roll);
+ p.pos=b.pos;p.quote=null;b.gold=100;A.deepEqual(D.sell(G,p,'horse',9),[1,45]);A.equal(b.gold,55)}
+console.log('군마 시세');

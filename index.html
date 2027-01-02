@@ -47,7 +47,7 @@ dialog{border:0;border-radius:16px;padding:20px;width:min(560px,calc(100% - 32px
 <p>두 왕국 중 하나가 성을 모두 잃으면 끝나고, 그때 금화가 가장 많은 상인이 이깁니다. 남은 상품은 세지 않습니다.</p>
 <ul><li>육면체 주사위 1개의 눈이 이동력입니다. 말이나 배를 타면 2배가 되고, 둘이 겹쳐도 2배입니다. 평지 1, 산 2, 강과 바다는 배를 타면 1이고, 강은 걸어서 다리로만 건넙니다.</li>
 <li>왕국마다 성 2개와 가까운 마을 2개를 갖고, 나머지는 중립으로 시작합니다. 시작 재고는 성이 종류마다 25개, 마을이 30개이고 세금은 4턴분입니다. 왕국 병사는 한 턴에 이동력 4, 말을 타면 6만큼 움직입니다.</li>
-<li>시세는 그곳의 창고에 적으면 5, 보통이면 3, 많으면 1 금화입니다. 적은 곳에 팔아야 이익입니다. 거래하는 동안 시세는 그대로이고, 이동하거나 턴을 마치면 바뀝니다. 성과 마을은 만드는 아이템만 팔고, 그 아이템은 사들이지 않습니다.</li>
+<li>시세는 그곳의 창고에 적으면 5, 보통이면 3, 많으면 1 금화입니다. 군마만 45, 40, 35 금화입니다. 적은 곳에 팔아야 이익입니다. 거래하는 동안 시세는 그대로이고, 이동하거나 턴을 마치면 바뀝니다. 성과 마을은 만드는 아이템만 팔고, 그 아이템은 사들이지 않습니다.</li>
 <li>붉은 칸은 부락의 공격 범위입니다. 부락은 검은 병사를 내보내 범위 안의 모든 무리를 공격합니다. 공격받은 왕국은 그 부락을 쳐서 점령합니다.</li>
 <li>사망하면 100 금화만 들고, 쓰러진 곳에서 가장 가까운 마을에서 다시 시작합니다.</li>
 <li>풍년에는 식량이 어디서나 1 금화입니다. 흉년에는 5 금화이고, 창고에 식량이 많은 곳은 3 금화에 사들입니다.</li>
@@ -57,7 +57,7 @@ dialog{border:0;border-radius:16px;padding:20px;width:min(560px,calc(100% - 32px
 <li>왕국 턴은 생산, 세금, 보충과 긴급 구매, 출격, 이동, 전투, 이벤트 순서입니다. 부락의 병사도 함께 움직이고 싸웁니다. 맞닿은 무리는 한 번만 싸웁니다.</li>
 <li>병사는 병과끼리 최대 10명씩 무리를 짓습니다. 방패에 적힌 수가 인원이고, 금색 테두리는 갑옷이 있다는 뜻입니다.</li>
 <li>군마를 사들였거나 만든 성과 마을의 병사는 1명이 1필씩 탑니다. 말을 탄 병사는 말을 탄 병사끼리만 무리를 짓고, 말발굽 표시가 붙습니다.</li>
-<li>내가 탈 말은 군마를 만드는 성과 마을에서만 살 수 있고, 창고에 군마가 많으면 35, 보통이면 40, 적으면 45 금화입니다. 그곳 창고의 군마가 1필 줄어듭니다.</li>
+<li>내가 탈 말은 군마를 만드는 성과 마을에서 군마 시세로 살 수 있고, 그곳 창고의 군마가 1필 줄어듭니다.</li>
 <li>처음에는 도로와 다리가 없습니다. 왕국의 병사는 길이 강에 막혔거나 6칸 넘게 돌아가야 하면 왕국 세금으로 다리(20 금화)를 놓습니다. 그러고도 금화가 남으면 도로(10 금화)를 놓아 자기 성과 마을을 잇고, 산을 지날 때는 산 옆에도 놓습니다. 플레이어도 같은 값에 다리와 도로를 놓을 수 있습니다.</li>
 <li>배는 강 부두와 바다 부두에서 타고 강과 바다를 다닙니다. 어두운 깊은 바다에는 들어갈 수 없습니다.</li>
 <li>바다 건너 작은 섬에는 어촌과 바다 부두가 하나씩만 있습니다. 어촌은 어류를 늘 1 금화에 팔고 턴마다 20개를 만들며, 나머지 모든 품목도 턴마다 1개씩 만들어 사고팝니다. 어류는 바다 부두에서 다른 아이템과 바꿀 때 씁니다.</li>
@@ -76,7 +76,7 @@ dialog{border:0;border-radius:16px;padding:20px;width:min(560px,calc(100% - 32px
 <li>왕국의 성과 마을을 침공하면 그 왕국이 적이 됩니다.</li>
 <li>밀과 감자는 병사를 늘리고, 무기와 갑옷은 병사를 강하게, 군마는 병사를 빠르게 합니다. 무엇을 어디에 파느냐가 전쟁을 바꿉니다.</li></ul>
 <h2>시제품에서 임시로 정한 것</h2>
-<ul><li>자기 성과 마을을 잇는 도로는 길이 짧은 곳부터 한 칸씩 이어 놓습니다. 산 옆의 도로는 그 뒤에 금화가 남으면 놓습니다.</li><li>길이 아군으로 막히면 돌아가는 길을 찾고, 필요하면 다리를 놓습니다.</li><li>왕국 세금은 투석기를 만든 뒤, 다리를 놓아야 하는데 금화가 모자라면 그 몫을 남겨 두고 식량을 삽니다.</li><li>싸움이 끝나면 살아남은 용병은 상단으로 돌아옵니다. 같은 곳은 한 턴에 한 번만 공격합니다.</li><li>말을 탄 병사는 더 빨리 움직일 뿐 더 세지는 않습니다. 성과 마을은 말을 탄 병사부터 출격시킵니다. 투석기는 만든 성이나 서 있는 자기 성·마을에 군마가 있으면 1대에 1필을 쓰고 이동력이 6이 됩니다.</li><li>투석기는 배를 타지 않습니다. 배를 탄 상인은 왕국 병사가 공격하지 않습니다.</li><li>어촌의 어류는 창고 한도와 따로 50개까지 쌓입니다. 어촌은 중립으로 시작하고 왕국이나 상인이 차지할 수 있습니다.</li><li>작은 섬에는 도로나 부두를 지을 수 없습니다.</li><li>짐으로 산 군마는 내가 탈 수 없고, 바다 부두에서는 군마가 나오지 않습니다. 모든 품목은 만드는 곳이 메인 섬에 한 곳 이상 있습니다.</li><li>배를 타고 강을 지날 때는 도적이 나오지 않습니다.</li></ul>
+<ul><li>자기 성과 마을을 잇는 도로는 길이 짧은 곳부터 한 칸씩 이어 놓습니다. 산 옆의 도로는 그 뒤에 금화가 남으면 놓습니다.</li><li>길이 아군으로 막히면 돌아가는 길을 찾고, 필요하면 다리를 놓습니다.</li><li>왕국 세금은 투석기를 만든 뒤, 다리를 놓아야 하는데 금화가 모자라면 그 몫을 남겨 두고 식량을 삽니다.</li><li>싸움이 끝나면 살아남은 용병은 상단으로 돌아옵니다. 같은 곳은 한 턴에 한 번만 공격합니다.</li><li>말을 탄 병사는 더 빨리 움직일 뿐 더 세지는 않습니다. 성과 마을은 말을 탄 병사부터 출격시킵니다. 투석기는 만든 성이나 서 있는 자기 성·마을에 군마가 있으면 1대에 1필을 쓰고 이동력이 6이 됩니다.</li><li>투석기는 배를 타지 않습니다. 배를 탄 상인은 왕국 병사가 공격하지 않습니다.</li><li>어촌의 어류는 창고 한도와 따로 50개까지 쌓입니다. 어촌은 중립으로 시작하고 왕국이나 상인이 차지할 수 있습니다.</li><li>작은 섬에는 도로나 부두를 지을 수 없습니다.</li><li>바다 부두에서는 군마가 나오지 않습니다. 모든 품목은 만드는 곳이 메인 섬에 한 곳 이상 있습니다.</li><li>배를 타고 강을 지날 때는 도적이 나오지 않습니다.</li></ul>
 <button class="main" id="close">닫기</button></dialog>
 <script src="game.js"></script>
 <script src="link.js"></script>
@@ -263,6 +263,7 @@ function stall(p,s,at){ return `<p class="soft">${esc(own(s.owner))} ${D.label(s
 function crewView(p){ const A=D.docks(G,p),L=(t,d,b)=>`<div class="li"><div>${t}<small>${d}</small></div>${b}</div>`;
  return `<p class="soft">짐: ${goods(p.goods)}<br>용병: ${men(p.mercs)}<br>상인 ${p.traders}명, 마차 ${p.wagons}대, 말 ${p.horse?'있음':'없음'}</p>`
  +(p.mercs.length?L('용병에게 아이템 주기','1명당 1개를 씁니다',ITEMS.slice(2,6).filter(i=>p.goods[i]).map(i=>btn('equip',NAME[i],{v:i})).join('')||'<span class="soft">무기 없음</span>')+L('용병 보내기','1명을 내보냅니다',btn('dismiss','보내기')):'')
+ +(p.goods.horse&&!p.horse?L('군마 타기','짐의 군마 1필을 타면 이동력이 2배가 됩니다',btn('ride','타기')):'')
  +(A.map(s=>{const h=D.hireMax(G,p,s.id);return (p.boat?`<p><b>${esc(own(s.owner))} ${D.label(s)}</b>에 배를 대고 있습니다.</p>`:'')+L('용병 고용',`이곳에서 ${h}명까지. 턴을 마칠 때 1명당 1 금화`,btn('hire','고용',{v:s.id,off:h<1}))
  +[['trader','상인','짐 5개를 더 듭니다'],['wagon','마차','짐 20개를 더 싣습니다'],['horse','말',D.stable(G,p,s.id)?'이동력이 2배가 됩니다':'이곳에는 살 수 있는 군마가 없습니다']].map(([k,t,d])=>{const c=D.cost(G,p,k,s.id);return L(k==='horse'&&!D.stable(G,p,s.id)?t:`${t} ${c} 금화`,d,btn('shop','구입',{v:k+'/'+s.id,off:p.gold<c||(k==='horse'&&(p.horse||!D.stable(G,p,s.id)))}))}).join('')}).join('')||'<p class="soft">용병, 상인, 마차, 말은 성이나 마을에서 구합니다. 배를 타고 있으면 맞닿은 곳에서도 됩니다.</p>'); }
 function buildView(p){ const t=G.tiles[p.pos],o=D.canBuild(G,p),N={road:'도로 놓기',unroad:'도로 없애기',bridge:'다리 놓기',unbridge:'다리 없애기',pier:'부두 짓기',unpier:'부두 없애기'},near=sel&&o.filter(x=>x.k===sel||x.k===p.pos),mine=G.boats.some(b=>b.owner===p.id&&D.nb(p.pos).includes(b.pos));
@@ -336,6 +337,7 @@ async function doAct(a,v){ if(a==='ok'&&N.role){show=false;return render()}if(a=
  else if(a==='barter'){const g=NAME[G.tiles[p.pos].gives];if(D.barter(G,p,bar))msg=`${g} 1개를 받았습니다.`;bar=D.empty()}
  else if(a==='bartall'){const g=NAME[G.tiles[p.pos].gives],n=D.barterAll(G,p,v);msg=`${NAME[v]}를 내고 ${g} ${n}개를 받았습니다.`;bar=D.empty()}
  else if(a==='hire')D.hire(G,p,v===undefined||v===''?undefined:+v);else if(a==='equip')D.equip(p,v);else if(a==='dismiss')D.dismiss(p);else if(a==='shop'){const [w,id]=v.split('/');D.shop(G,p,w,id===undefined?undefined:+id)}else if(a==='boat'){if(D.board(G,p,v))msg='배에 탔습니다. 강이나 바다 타일을 눌러 이동하세요.';tab='trade';sel=null}
+ else if(a==='ride'){if(D.ride(p))msg='군마를 탔습니다. 이동력이 2배가 됩니다.'}
  else if(a==='take')msg=`짐 ${D.take(G,p)}개를 주웠습니다.`;
  else if(a==='build'){const [x,k]=v.split('/');D.construct(G,p,x,k);topo=-1}
  else if(a==='attack'){const t=G.sites[+v],r=D.attack(G,p,t);undo=[];if(r){msg=`용병 ${r.lost[0]}명을 잃고 수비 ${r.lost[1]}명을 쓰러뜨렸습니다.`;if(r.won)claimed=t.id;push({a,v,ui:{msg,claimed}});save();await skirmish(p,t,r);if(G.players[p.id]!==p)return}}

@@ -10,7 +10,7 @@ const SPEC = {
   village:{label:'마을',make:5,cap:50,tax:10,base:6,max:12,guard:2,half:3},
   camp:{label:'부락',make:0,cap:0,tax:0,base:10,max:10,guard:10,half:10}
 };
-const PRICE = {road:10,bridge:20,pier:30,horse:40,wagon:60,trader:15,rent:10,boat:100};
+const PRICE = {road:10,bridge:20,pier:30,wagon:60,trader:15,rent:10,boat:100};
 // 조절하기 쉽게 모아 둔 값. size 아래는 사용자가 아직 정하지 않은 임시 값
 const TEMP = {speed:4,ride:6,isle:{tiles:10,gap:4,fish:20,hold:50,start:30,each:5},shore:3,fights:1,stack:10,campRange:2,startStock:{castle:25,village:30},startTax:4,
   harvest:{chance:.1,len:3},fire:{chance:.1,len:3,near:2},flood:{chance:.1,len:3,near:2,
@@ -147,7 +147,7 @@ const FOOD=['wheat','potato'];
 // 산불은 활, 범람은 식량의 생산을 멈추고 시세를 한 단계 올린다
 const hit=(G,s,i)=>i==='bow'?!!G.fire?.sites.includes(s.id):FOOD.includes(i)&&!!G.flood?.sites.includes(s.id);
 // take: 성이나 마을이 사들이는 값. 아니면 파는 값
-function unit(G,s,i,n,take){ if(i==='fish') return 1; const r=n/SPEC[s.type].cap; let p=r<=.2?5:r<=.6?3:1;
+function unit(G,s,i,n,take){ if(i==='fish') return 1; const r=n/SPEC[s.type].cap; let p=r<=.2?5:r<=.6?3:1; if(i==='horse') return {1:35,3:40,5:45}[p]; // 군마만 35, 40, 45 금화
   if(G.event&&FOOD.includes(i)) p=G.event.kind==='good'?1:take&&r>.6?3:5;
   return hit(G,s,i)?Math.min(5,p+2):p; }
 // 거래하는 동안 시세는 그대로다. 첫 거래 직전의 창고로 값을 정하고, 이동하거나 턴을 마치면 새 시세가 적용된다
@@ -174,9 +174,12 @@ function barterAll(G,p,i){ const t=G.tiles[p.pos]; if(t.pier!=='sea'||i===t.give
 const people=p=>1+p.mercs.length+p.traders;
 // 탈 말은 군마를 만드는 성과 마을에서, 창고의 군마 1필로 산다
 const stable=(G,p,id)=>{ const s=shopAt(G,p,id); return !!s&&!s.dead&&sells(s,'horse')&&s.stock.horse>0; };
-// 탈 말의 값: 그곳 창고에 군마가 많으면 35, 보통이면 40, 적으면 45 금화
-const cost=(G,p,what,id)=>{ const s=shopAt(G,p,id); return what==='horse'&&s?PRICE.horse+({1:-5,3:0,5:5})[unit(G,s,'horse',quoted(G,s).horse)]:PRICE[what]; };
-function shop(G,p,what,id){ const s=shopAt(G,p,id), c=cost(G,p,what,id); if(!s||s.type==='camp'||p.gold<c) return false; fix(p,s); if(what==='horse'){ if(p.horse||!stable(G,p,id)) return false; s.stock.horse--; p.horse=1; p.ap+=p.rolled&&!p.boat?p.roll:0; } else if(what==='wagon') p.wagons++; else p.traders++; p.gold-=c; return true; }
+// 탈 말의 값은 군마의 시세와 같다. 사서 바로 타므로 짐칸이 필요 없다
+const cost=(G,p,what,id)=>{ const s=shopAt(G,p,id); return what==='horse'&&s?buyPrice(G,p,s,'horse'):PRICE[what]; };
+const mount=p=>{ p.horse=1; p.ap+=p.rolled&&!p.boat?p.roll:0; };
+// 짐에 있는 군마를 탄다
+function ride(p){ if(p.horse||p.goods.horse<1) return false; p.goods.horse--; mount(p); return true; }
+function shop(G,p,what,id){ const s=shopAt(G,p,id), c=cost(G,p,what,id); if(!s||s.type==='camp'||p.gold<c) return false; fix(p,s); if(what==='horse'){ if(p.horse||!stable(G,p,id)) return false; s.stock.horse--; s.gold+=c; mount(p); } else if(what==='wagon') p.wagons++; else p.traders++; p.gold-=c; return true; }
 function hireMax(G,p,id){ const s=shopAt(G,p,id); if(!s||s.type==='camp') return 0; const S=SPEC[s.type],a=Math.max(0,s.men.length-S.half);
   return a || Math.min(s.men.length,S.guard-(s.lent||0),Math.floor(s.stock.wheat/2)+Math.floor(s.stock.potato/2)); }
 function hire(G,p,id){ if(hireMax(G,p,id)<1) return false; const s=shopAt(G,p,id),S=SPEC[s.type],refill=s.men.length<=S.half; s.men.sort((a,b)=>(a.c?1:0)+(a.a?1:0)+(a.h?1:0)-(b.c?1:0)-(b.a?1:0)-(b.h?1:0)); p.mercs.push(s.men.shift());
@@ -452,6 +455,6 @@ function aiTurn(G,onStep){ const p=G.players[G.turn]; roll(G); const S=()=>G.sit
   }
   if(!p.boat&&danger(G,p.pos)){ const r=reach(G,p); const k=Object.keys(r.d).filter(k=>!danger(G,k)).sort((a,b)=>r.d[a]-r.d[b])[0]; if(k&&k!==p.pos) move(G,p,k); }
 }
-return {cost,GOODS,label,held,span,dry,water,barterAll,stable,pace,docks,shopAt,swift,ends,jumps,links,ITEMS,NAME,CLASS,SPEC,PRICE,TEMP,DIRS,K,P,nb,hex,edge,sum,empty,rnd,create,canStart,start,roll,reach,move,endTurn,siteAt,unit,buyPrice,sellPrice,cap,load,buy,sell,barter,people,shop,hireMax,hire,equip,dismiss,attack,canAttack,wild,perils,route,claim,board,piles,take,canBuild,construct,trade,danger,aiStart,aiTurn,dist,hit,upgrade,kill,threat,sells,buys,battle,sight,rush,foodCost,chance};
+return {cost,ride,GOODS,label,held,span,dry,water,barterAll,stable,pace,docks,shopAt,swift,ends,jumps,links,ITEMS,NAME,CLASS,SPEC,PRICE,TEMP,DIRS,K,P,nb,hex,edge,sum,empty,rnd,create,canStart,start,roll,reach,move,endTurn,siteAt,unit,buyPrice,sellPrice,cap,load,buy,sell,barter,people,shop,hireMax,hire,equip,dismiss,attack,canAttack,wild,perils,route,claim,board,piles,take,canBuild,construct,trade,danger,aiStart,aiTurn,dist,hit,upgrade,kill,threat,sells,buys,battle,sight,rush,foodCost,chance};
 })();
 if (typeof module!=='undefined') module.exports=D;
